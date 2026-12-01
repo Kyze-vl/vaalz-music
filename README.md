@@ -17,7 +17,7 @@ Bağlantılar her zaman en son sürümü indirir · The links always download th
 
 ## Türkçe
 
-Vaalz Music, sevdiğin parçaları kendi bilgisayarına indirip sade bir arayüzde dinlemeni sağlayan, Windows için yazılmış hafif bir müzik çalardır. **Üyelik, hesap ya da giriş gerektirmez.** Parçaları bir arama kutusundan bulabilir ya da bir playlist linki (YouTube Music, Spotify, Deezer) yapıştırarak toplu indirebilirsin; indirdiklerin kendi arşivinde (kaynağın en iyi ses akışı, yeniden kodlanmadan) durur ve **çalma ile "İndirilenler" hiçbir zaman internet kullanmaz.** Kendi müzik dosyalarını da klasöre atıp aynı arayüzde çalabilirsin.
+Vaalz Music, sevdiğin parçaları kendi bilgisayarına indirip sade bir arayüzde dinlemeni sağlayan, Windows, Linux ve Android için yazılmış hafif bir müzik çalardır. **Üyelik, hesap ya da giriş gerektirmez.** Parçaları bir arama kutusundan bulabilir ya da bir playlist linki (YouTube Music, Spotify, Deezer) yapıştırarak toplu indirebilirsin; indirdiklerin kendi arşivinde (kaynağın en iyi ses akışı, yeniden kodlanmadan) durur ve **çalma ile "İndirilenler" hiçbir zaman internet kullanmaz.** Kendi müzik dosyalarını da klasöre atıp aynı arayüzde çalabilirsin.
 
 ### Özellikler
 - Koyu/sade arayüz, 11 tema (gradyan temalar dahil) ve albüm kapağından otomatik vurgu rengi
@@ -47,6 +47,12 @@ Vaalz Music, sevdiğin parçaları kendi bilgisayarına indirip sade bir arayüz
 3. Arayüz Chrome / Chromium / Edge / Brave varsa uygulama penceresinde, yoksa varsayılan tarayıcında (ör. Firefox) bir sekmede açılır.
 4. İndirme için araçlar Ayarlar > Sistem durumu'ndan kurulur: **yt-dlp** ve **deno** GitHub'daki resmi sürümlerden `~/.local/bin` içine (root gerekmez), **ffmpeg** paket yöneticinle (`apt`/`dnf`/`pacman`, şifre penceresi açılır). Betik açık: [`kurulum.sh`](kurulum.sh). Elle: `bash kurulum.sh --paketler yt-dlp,deno,ffmpeg`
 5. Kaldırma: `./unis.sh` (müziği saklama seçeneği sorar; `--yes`, `--delete-music`, `--keep-data` da var).
+
+#### Android
+1. Telefondan **[APK'yı indir](https://github.com/Kyze-vl/vaalz-music/releases/latest/download/VaalzMusic-android.apk)** (Android 10+, 64-bit ARM).
+2. İnen dosyaya dokun; Android sorarsa tarayıcına "bilinmeyen kaynaklardan yükleme" izni ver.
+3. Yeni sürümü aynı yoldan kurduğunda eskisinin üstüne güncellenir; müziklerin ve listelerin kalır.
+4. Müzikler telefonda `Music/Vaalz Music` klasörüne iner. yt-dlp ve ffmpeg uygulamanın içinde gelir, ayrıca kurulum gerekmez.
 
 ### Şeffaflık: ne indirilir, ne gönderilir?
 
@@ -82,7 +88,7 @@ Geliştirme ortam değişkenleri: `VAALZ_BASE` (veri kökü), `VAALZ_WEB` (aray�
 Vaalz Music yalnızca **hakkın olan içerik / kişisel kullanım** içindir. YouTube'un Hizmet Şartları ve bulunduğun ülkenin telif yasalarına uymak **kullanıcının sorumluluğundadır**. Bu depo müzik, DRM kırma aracı ya da YouTube markasını barındırmaz; indirme özelliği, kullanıcının kendi kurduğu ayrı bir açık kaynak araca (yt-dlp) dayanır. Yazılım "olduğu gibi" sunulur.
 
 ### Bilinen sınırlar
-- Windows 10/11 ve Linux (masaüstü); macOS ve mobil yok. Arayüz Türkçe.
+- Windows 10/11, Linux ve Android 10+ (64-bit ARM telefonlar); macOS ve iOS yok. Arayüz Türkçe ve İngilizce.
 - Spotify: yalnızca herkese açık playlist/albümler ve ilk ~100 parça okunur. Deezer: en fazla 500 parça. Apple Music, Tidal vb. desteklenmez.
 - Spotify/Deezer parçalarında YouTube'daki eşleşme otomatiktir (süreye bakılır); nadiren yanlış sürüm gelebilir.
 - PyInstaller ile derlenen `.exe` dosyaları bazı antivirüslerde **yanlış alarm** verebilir; kaynak kodu bu depoda, derlemeyi kendin de yapabilirsin.
@@ -95,7 +101,7 @@ Vaalz Music yalnızca **hakkın olan içerik / kişisel kullanım** içindir. Yo
 
 ## English
 
-Vaalz Music is a light Windows music player that lets you download the tracks you like and play them in a simple interface. **No membership, account or login is required.** Find tracks with the search box, or paste a playlist link (YouTube Music, Spotify, Deezer) to download in bulk; what you download stays in your own archive (the best audio stream the source offers, not re-encoded), and **playback and the "Downloads" library never use the internet.** You can also drop your own music files into the folder and play them in the same interface.
+Vaalz Music is a light music player for Windows, Linux and Android that lets you download the tracks you like and play them in a simple interface. **No membership, account or login is required.** Find tracks with the search box, or paste a playlist link (YouTube Music, Spotify, Deezer) to download in bulk; what you download stays in your own archive (the best audio stream the source offers, not re-encoded), and **playback and the "Downloads" library never use the internet.** You can also drop your own music files into the folder and play them in the same interface.
 
 ### Features
 - Clean dark UI, 11 themes (including gradient themes), automatic accent colour from album art
@@ -125,6 +131,12 @@ Vaalz Music is a light Windows music player that lets you download the tracks yo
 3. The UI opens in an app window if Chrome / Chromium / Edge / Brave is installed, otherwise in a tab of your default browser (e.g. Firefox).
 4. For downloading, tools are installed from Settings > System status: **yt-dlp** and **deno** from the official GitHub releases into `~/.local/bin` (no root), **ffmpeg** through your package manager (`apt`/`dnf`/`pacman`, a password prompt appears). The script is open: [`kurulum.sh`](kurulum.sh). Manually: `bash kurulum.sh --paketler yt-dlp,deno,ffmpeg`
 5. Uninstall: `./unis.sh` (asks whether to keep your music; `--yes`, `--delete-music`, `--keep-data` also work).
+
+#### Android
+1. On your phone, **[download the APK](https://github.com/Kyze-vl/vaalz-music/releases/latest/download/VaalzMusic-android.apk)** (Android 10+, 64-bit ARM).
+2. Tap the downloaded file; if Android asks, allow your browser to install from "unknown sources".
+3. Installing a newer version the same way updates over the old one; your music and playlists stay.
+4. Music is saved to `Music/Vaalz Music` on the phone. yt-dlp and ffmpeg are bundled; nothing else to install.
 
 ### Transparency: what is installed, what is sent?
 
@@ -160,7 +172,7 @@ Dev environment variables: `VAALZ_BASE` (data root), `VAALZ_WEB` (UI folder), `V
 Vaalz Music is intended only for **content you have the right to use / personal use**. Complying with YouTube's Terms of Service and your country's copyright law is **your responsibility**. This repository contains no music, no DRM-circumvention tool and no YouTube branding; the download feature relies on a separate open-source tool (yt-dlp) that you install yourself. The software is provided "as is".
 
 ### Known limitations
-- Windows 10/11 and Linux (desktop); no macOS or mobile. The UI is Turkish only.
+- Windows 10/11, Linux and Android 10+ (64-bit ARM phones); no macOS or iOS. The UI is in Turkish and English.
 - Spotify: only public playlists/albums and the first ~100 tracks are read. Deezer: up to 500 tracks. Apple Music, Tidal etc. are not supported.
 - For Spotify/Deezer tracks the YouTube match is automatic (duration is compared); occasionally a wrong version may be picked.
 - Executables built with PyInstaller may trigger **false positives** in some antivirus products; the full source is here and you can build it yourself.
