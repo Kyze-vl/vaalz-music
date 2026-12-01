@@ -15,8 +15,15 @@ Bağlantılar her zaman en son sürümü indirir · The links always download th
   <img src="docs/ekran/android-ana.jpg" width="200" alt="Ana sayfa / Home">
   <img src="docs/ekran/android-ozet.jpg" width="200" alt="Dinleme Özeti / Listening recap">
   <img src="docs/ekran/android-hikaye-2.jpg" width="200" alt="Hikâye Modu / Story mode">
-  <img src="docs/ekran/android-calar.jpg" width="200" alt="Çalar / Player">
 </p>
+
+<p align="center">
+  <img src="docs/ekran/android-calar.jpg" width="200" alt="Çalar / Player">
+  <img src="docs/ekran/android-sozler.jpg" width="200" alt="Senkronlu sözler / Synced lyrics">
+  <img src="docs/ekran/android-benzer.jpg" width="200" alt="Benzer parçalar / Similar tracks">
+  <img src="docs/ekran/android-sira.jpg" width="200" alt="Sıra / Queue">
+</p>
+<p align="center"><sub>Sözler telif hakkı nedeniyle bulanıklaştırıldı · Lyrics blurred for copyright</sub></p>
 
 [Türkçe](#türkçe) · [English](#english)
 
