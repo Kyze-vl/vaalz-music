@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebViewClient
 import android.webkit.WebView
@@ -30,6 +31,8 @@ class MainActivity : Activity() {
     /** WebView'u kurar; render sureci cokerse (Chromium hatasi) uygulama kapanmasin, sayfa yeniden acilsin */
     private fun webKur() {
         web = WebView(this)
+        // WebChromeClient olmadan confirm()/alert() hic gorunmez ve confirm hep false doner ("Eksikleri indir" vb. calismiyordu)
+        web.webChromeClient = WebChromeClient()
         web.webViewClient = object : WebViewClient() {
             // Istemci yoksa Android adresleri (sayfa yenilemesi dahil) varsayilan tarayiciya atar; her sey uygulamanin icinde kalsin
             // Yalnizca kendi yerel sunucumuz WebView'da acilir (kopru `VaalzAndroid` baska sayfalara tasinmaz); disari giden baglantilar tarayicida acilir
