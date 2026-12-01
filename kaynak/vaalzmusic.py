@@ -1537,12 +1537,14 @@ class DiscordRPC:
         if not t and not d.get("title"):
             return None
         caliyor = d.get("durum") == "cal"
+        en = cfg.get("dil", "tr") == "en"
+        durdu_yazi = "Paused" if en else "Duraklatıldı"
         baslik = _dc_metin(t.get("title") or d.get("title"), "Vaalz Music")
         sanatci = (t.get("artist") or d.get("artist") or "").strip()
         album = (t.get("album") or "").strip()
         alt = sanatci or "Vaalz Music"
         if not caliyor:
-            alt = f"{alt} · Duraklatıldı" if sanatci else "Duraklatıldı"
+            alt = f"{alt} · {durdu_yazi}" if sanatci else durdu_yazi
         yt_mi = bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", vid))
         kapak = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if yt_mi else "vaalz_logo_512"
         akt = {
@@ -1553,7 +1555,7 @@ class DiscordRPC:
                 "large_image": kapak,
                 "large_text": _dc_metin(album or "Vaalz Music"),
                 "small_image": "vaalz_logo_512",
-                "small_text": "Vaalz Music" if caliyor else "Duraklatıldı",
+                "small_text": "Vaalz Music" if caliyor else durdu_yazi,
             },
         }
         sure = float(d.get("sure") or t.get("duration") or 0)
@@ -1564,7 +1566,7 @@ class DiscordRPC:
             bas = int(time.time() - simdi_poz)
             akt["timestamps"] = {"start": bas, "end": int(bas + sure)}
         if yt_mi:
-            akt["buttons"] = [{"label": "YouTube Music'te Dinle", "url": f"https://music.youtube.com/watch?v={vid}"}]
+            akt["buttons"] = [{"label": "Listen on YouTube Music" if en else "YouTube Music'te Dinle", "url": f"https://music.youtube.com/watch?v={vid}"}]
         return akt
 
     def guncelle(self, vid, durum_ad, pozisyon=0.0, sure=0.0):
@@ -1706,6 +1708,35 @@ def gecmis_oku():
     except Exception:
         pass
     return satirlar
+
+
+_KISILIK_EN = {
+    "Yeni Başlangıç": ("Fresh Start", "Your music profile will take shape here as you listen."),
+    "Gece Kuşu": ("Night Owl", "Your favourite songs come alive late at night."),
+    "Sabah Enerjisi": ("Morning Energy", "You like to start the day with music."),
+    "Sadık Dinleyici": ("Loyal Listener", "Once you find a track you love, you don't let it go."),
+    "Müzik Kaşifi": ("Music Explorer", "You don't stick to one artist; you roam a wide archive."),
+    "Dengeli Kulak": ("Balanced Ear", "You stay loyal to your favourites and still make room for new tracks."),
+}
+
+
+def _kisilik_en(k):
+    """Ozet kisiligini Ingilizceye cevirir (/api/ozet genel ceviriden muaf; etiketlerde sayi var)."""
+    ad, aciklama = _KISILIK_EN.get(k["ad"], (k["ad"], k["aciklama"]))
+    etiket = k["etiket"]
+    for desen, kalip in ((r"^Dinlemelerin %(\d+)'i gece$", "{}% of your plays are at night"),
+                         (r"^Dinlemelerin %(\d+)'i sabah$", "{}% of your plays are in the morning"),
+                         (r"^İlk 3 parça toplamın %(\d+)'i$", "Top 3 tracks are {}% of the total"),
+                         (r"^(\d+) farklı sanatçı$", "{} different artists"),
+                         (r"^(\d+) farklı parça$", "{} different tracks")):
+        m = re.match(desen, etiket)
+        if m:
+            etiket = kalip.format(m.group(1))
+            break
+    else:
+        if etiket == "Henüz veri yok":
+            etiket = "No data yet"
+    return {"ad": ad, "aciklama": aciklama, "etiket": etiket}
 
 
 def _dinleme_kisiligi(toplam_dinleme, farkli_parca, farkli_sanatci, top_parcalar, saatler, tarihce_say):
@@ -1857,6 +1888,7 @@ def ozet_hesapla(donem="tum"):
     toplam_dinleme = sum(parca_say.values())
     toplam_sn = sum(parca_sn.values())
     aylar = [{"ay": k, "dinleme": aylar_say[k], "sn": aylar_sn[k]} for k in sorted(aylar_say)[-12:]]
+    kisilik = _dinleme_kisiligi(toplam_dinleme, len(parca_say), len(sanatci_say), top_parcalar, saatler, len(secili))
 
     return {
         "donem": donem,
@@ -1874,7 +1906,7 @@ def ozet_hesapla(donem="tum"):
         "saatler": saatler,
         "gunler": gunler,
         "aylar": aylar,
-        "kisilik": _dinleme_kisiligi(toplam_dinleme, len(parca_say), len(sanatci_say), top_parcalar, saatler, len(secili)),
+        "kisilik": kisilik if cfg.get("dil", "tr") == "tr" else _kisilik_en(kisilik),
     }
 
 

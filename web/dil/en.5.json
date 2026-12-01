@@ -1,0 +1,322 @@
+[
+ {
+  "file": "web/index.html",
+  "old": "<i data-i=\"chart\"></i>Özet</a>",
+  "new": "<i data-i=\"chart\"></i>Recap</a>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "> Discord durumunda çalan şarkıyı göster <small>Rich Presence · yerel bağlantı</small>",
+  "new": "> Show the playing track in Discord status <small>Rich Presence · local connection</small>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "[[\"hafta\", \"Son 7 gün\"], [\"ay\", \"Son 30 gün\"], [\"yil\", \"Bu yıl\"], [\"tum\", \"Tüm zamanlar\"]]",
+  "new": "[[\"hafta\", \"Last 7 days\"], [\"ay\", \"Last 30 days\"], [\"yil\", \"This year\"], [\"tum\", \"All time\"]]"
+ },
+ {
+  "file": "web/app.js",
+  "old": "[\"Pzt\", \"Sal\", \"Çar\", \"Per\", \"Cum\", \"Cmt\", \"Paz\"]",
+  "new": "[\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\", \"Sat\", \"Sun\"]"
+ },
+ {
+  "file": "web/app.js",
+  "old": "d === \"hafta\" ? \"Son 7 Gün\" : d === \"ay\" ? \"Son 30 Gün\" : d === \"yil\" ? `${yil || new Date().getFullYear()} Özeti` : \"Tüm Zamanlar\"",
+  "new": "d === \"hafta\" ? \"Last 7 Days\" : d === \"ay\" ? \"Last 30 Days\" : d === \"yil\" ? `${yil || new Date().getFullYear()} Recap` : \"All Time\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "return dk.toLocaleString(\"tr\") + \" dk\";",
+  "new": "return dk.toLocaleString(\"en\") + \" min\";"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span class=\"eyebrow\">Dinleme Özeti</span>",
+  "new": "<span class=\"eyebrow\">Listening Recap</span>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<h2>Özet yüklenemedi</h2>",
+  "new": "<h2>Couldn't load the recap</h2>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<h2>Bu dönem için henüz dinleme yok</h2><p>Şarkıları dinledikçe özetin burada kendiliğinden oluşur.${o.donem !== \"tum\" ? \" Eski dinlemelerini görmek için “Tüm zamanlar”ı seçebilirsin.\" : \"\"}</p>",
+  "new": "<h2>No listening in this period yet</h2><p>Your recap builds itself here as you listen.${o.donem !== \"tum\" ? \" Choose “All time” to see your older plays.\" : \"\"}</p>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${o.toplam_dinleme.toLocaleString(\"tr\")} dinleme · ${esc(uzunSure(o.toplam_sn))}",
+  "new": "${o.toplam_dinleme.toLocaleString(\"en\")} plays · ${esc(uzunSure(o.toplam_sn))}"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${I(\"spark\")}Hikâye Modu</button>",
+  "new": "${I(\"spark\")}Story Mode</button>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${I(\"dl\")}Kartı PNG İndir</button>",
+  "new": "${I(\"dl\")}Download card (PNG)</button>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span>Toplam Süre</span>",
+  "new": "<span>Total Time</span>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${esc(dkYaz(o.toplam_sn))} · ${o.toplam_dinleme.toLocaleString(\"tr\")} dinleme</small>",
+  "new": "${esc(dkYaz(o.toplam_sn))} · ${o.toplam_dinleme.toLocaleString(\"en\")} plays</small>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span>Farklı Parça</span><b>${o.farkli_parca.toLocaleString(\"tr\")}</b>",
+  "new": "<span>Unique Tracks</span><b>${o.farkli_parca.toLocaleString(\"en\")}</b>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span>Farklı Sanatçı</span><b>${o.farkli_sanatci.toLocaleString(\"tr\")}</b>",
+  "new": "<span>Unique Artists</span><b>${o.farkli_sanatci.toLocaleString(\"en\")}</b>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "Dinleme Kişiliğin",
+  "new": "Your Listening Personality"
+ },
+ {
+  "file": "web/app.js",
+  "old": "`${o.seri_gun} gün seri · `",
+  "new": "`${o.seri_gun}-day streak · `"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<h2 class=\"b\">En çok dinlenen parçalar <small>tıkla ve çal</small></h2>",
+  "new": "<h2 class=\"b\">Top tracks <small>click to play</small></h2>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${esc(p.artist || \"Bilinmeyen sanatçı\")}</span><div class=\"oz-bar\">",
+  "new": "${esc(p.artist || \"Unknown artist\")}</span><div class=\"oz-bar\">"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<h2 class=\"b\">En çok dinlenen sanatçılar</h2>",
+  "new": "<h2 class=\"b\">Top artists</h2>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span>${s.parca_sayisi} parça</span>",
+  "new": "<span>${s.parca_sayisi} track${s.parca_sayisi === 1 ? \"\" : \"s\"}</span>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<p class=\"not\">Sanatçı bilgisi olan parça yok.</p>",
+  "new": "<p class=\"not\">No tracks with artist info.</p>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span class=\"eyebrow\">Günün Saatleri</span>",
+  "new": "<span class=\"eyebrow\">Hours of the Day</span>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "En aktif saat: <b",
+  "new": "Most active hour: <b"
+ },
+ {
+  "file": "web/app.js",
+  "old": ":00 · ${v} dinleme\"",
+  "new": ":00 · ${v} plays\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "<span class=\"eyebrow\">Haftanın Günleri</span>",
+  "new": "<span class=\"eyebrow\">Days of the Week</span>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "En aktif gün: <b",
+  "new": "Most active day: <b"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${OZ_GUN[g]} · ${v} dinleme\"",
+  "new": "${OZ_GUN[g]} · ${v} plays\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "Saatlik ve haftalık grafikler bundan sonraki dinlemelerinle otomatik dolacak (mevcut toplam sayılar “Tüm zamanlar” özetine dahil edildi).",
+  "new": "The hourly and weekly charts fill in automatically from your next plays (existing totals are included in the “All time” recap)."
+ },
+ {
+  "file": "web/app.js",
+  "old": "btn.title = dur ? \"Devam et\" : \"Duraklat\";",
+  "new": "btn.title = dur ? \"Resume\" : \"Pause\";"
+ },
+ {
+  "file": "web/app.js",
+  "old": "toast(\"Özet için henüz dinleme verisi yok\")",
+  "new": "toast(\"No listening data for a recap yet\")"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<div class=\"hk-bas\">dakika müzik dinledin</div>",
+  "new": "<div class=\"hk-bas\">minutes of music</div>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<p class=\"hk-alt\">Bu tam <b>${esc(uzunSure(o.toplam_sn))}</b> ediyor — toplam <b>${o.toplam_dinleme.toLocaleString(\"tr\")}</b> dinleme ve <b>${o.farkli_parca}</b> farklı parça.</p>",
+  "new": "<p class=\"hk-alt\">That is <b>${esc(uzunSure(o.toplam_sn))}</b> in total — <b>${o.toplam_dinleme.toLocaleString(\"en\")}</b> plays across <b>${o.farkli_parca}</b> different tracks.</p>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "Zirvedeki Parçan",
+  "new": "Your Top Track"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${esc(p1.artist || \"Bilinmeyen sanatçı\")} · <b>${p1.dinleme} kez</b> dinledin (${esc(dkYaz(p1.sn))})",
+  "new": "${esc(p1.artist || \"Unknown artist\")} · played <b>${p1.dinleme} time${p1.dinleme === 1 ? \"\" : \"s\"}</b> (${esc(dkYaz(p1.sn))})"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${I(\"play\")}Bu parçayı çal</button>",
+  "new": "${I(\"play\")}Play this track</button>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "En Çok Dinlediğin 5 Parça",
+  "new": "Your Top 5 Tracks"
+ },
+ {
+  "file": "web/app.js",
+  "old": "Favori Sanatçın",
+  "new": "Your Favourite Artist"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<b>${s1.dinleme} dinleme</b> · ${esc(dkYaz(s1.sn))} · ${s1.parca_sayisi} farklı parça",
+  "new": "<b>${s1.dinleme} plays</b> · ${esc(dkYaz(s1.sn))} · ${s1.parca_sayisi} different track${s1.parca_sayisi === 1 ? \"\" : \"s\"}"
+ },
+ {
+  "file": "web/app.js",
+  "old": "<div class=\"hk-bas\">Henüz sanatçı yok</div>",
+  "new": "<div class=\"hk-bas\">No artist yet</div>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "` · En uzun seri: ${o.seri_gun} gün`",
+  "new": "` · Longest streak: ${o.seri_gun} days`"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${I(\"dl\")}Özet Kartını İndir (PNG)</button>",
+  "new": "${I(\"dl\")}Download Recap Card (PNG)</button>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "${I(\"plus\")}Top Playlist Oluştur</button>",
+  "new": "${I(\"plus\")}Create Top Playlist</button>"
+ },
+ {
+  "file": "web/app.js",
+  "old": "title=\"Önceki (←)\"",
+  "new": "title=\"Previous (←)\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "title=\"${HK_DURDU ? \"Devam et\" : \"Duraklat\"}\"",
+  "new": "title=\"${HK_DURDU ? \"Resume\" : \"Pause\"}\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "title=\"Kapat (Esc)\">${I(\"x\")}</button></div></div>\n    <div class=\"hk-govde\">",
+  "new": "title=\"Close (Esc)\">${I(\"x\")}</button></div></div>\n    <div class=\"hk-govde\">"
+ },
+ {
+  "file": "web/app.js",
+  "old": "\"Duraklatmak için basılı tut · geçmek için tıkla\" : \"Özet tamamlandı\"",
+  "new": "\"Hold to pause · tap to skip\" : \"Recap complete\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "title=\"Sonraki (→)\"",
+  "new": "title=\"Next (→)\""
+ },
+ {
+  "file": "web/app.js",
+  "old": "toast(\"İndirilecek özet verisi yok\")",
+  "new": "toast(\"No recap data to download\")"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(\"Dinleme Özetim\", 76, 186)",
+  "new": "x.fillText(\"My Listening Recap\", 76, 186)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(\"TOPLAM SÜRE\", rx, 276)",
+  "new": "x.fillText(\"TOTAL TIME\", rx, 276)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(Math.round(o.toplam_sn / 60).toLocaleString(\"tr\") + \" dk\", rx, 344)",
+  "new": "x.fillText(Math.round(o.toplam_sn / 60).toLocaleString(\"en\") + \" min\", rx, 344)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(`${uzunSure(o.toplam_sn)} · ${o.toplam_dinleme.toLocaleString(\"tr\")} dinleme`, rx, 388)",
+  "new": "x.fillText(`${uzunSure(o.toplam_sn)} · ${o.toplam_dinleme.toLocaleString(\"en\")} plays`, rx, 388)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(\"EN ÇOK DİNLENEN PARÇALAR\", 76, y)",
+  "new": "x.fillText(\"TOP TRACKS\", 76, y)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(kirp(p.artist || \"Bilinmeyen sanatçı\", 650), 156, y + 28)",
+  "new": "x.fillText(kirp(p.artist || \"Unknown artist\", 650), 156, y + 28)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(\"FAVORİ SANATÇILAR\", 76, y)",
+  "new": "x.fillText(\"FAVOURITE ARTISTS\", 76, y)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(`${s.dinleme} dinleme · ${dkYaz(s.sn)}`, bx + 20, y + 72)",
+  "new": "x.fillText(`${s.dinleme} plays · ${dkYaz(s.sn)}`, bx + 20, y + 72)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "x.fillText(\"Vaalz Music · Yerel Müzik Çalar\", 76, Hh - 52)",
+  "new": "x.fillText(\"Vaalz Music · Local Music Player\", 76, Hh - 52)"
+ },
+ {
+  "file": "web/app.js",
+  "old": "a.download = `vaalz-music-ozet-${o.donem}.png`;",
+  "new": "a.download = `vaalz-music-recap-${o.donem}.png`;"
+ },
+ {
+  "file": "web/app.js",
+  "old": "toast(\"Özet kartı PNG olarak indirildi\")",
+  "new": "toast(\"Recap card downloaded as PNG\")"
+ },
+ {
+  "file": "web/app.js",
+  "old": "toast(\"Kütüphanede eşleşen parça bulunamadı\")",
+  "new": "toast(\"No matching tracks in your library\")"
+ },
+ {
+  "file": "web/app.js",
+  "old": "const ad = `Özet · ${ozetDonemEtiket(o.donem, o.yil)}`;",
+  "new": "const ad = `Recap · ${ozetDonemEtiket(o.donem, o.yil)}`;"
+ },
+ {
+  "file": "web/app.js",
+  "old": "toast(`“${ad}” oluşturuldu (${idler.length} parça)`);",
+  "new": "toast(`“${ad}” created (${idler.length} track${idler.length === 1 ? \"\" : \"s\"})`);"
+ }
+]
