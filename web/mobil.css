@@ -310,7 +310,7 @@ html.android .devam .bt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 html.android .devam .bt .btn{justify-content:center;border-radius:12px;height:44px;font-weight:600}
 
 /* Yatay Karuseller (Son dinlediklerim & Oneriler) */
-html.android .satir{gap:14px;margin:0 -18px;padding:2px 18px 8px;scroll-snap-type:x proximity}
+html.android .satir{gap:14px;margin:0 -18px;padding:2px 18px 8px;scroll-snap-type:x proximity;scroll-padding-inline:18px}   /* snap ilk karti kenara yapistirmasin: 18px bosluk kalsin */
 html.android .kt{flex:0 0 152px;scroll-snap-align:start}
 html.android .kt .cvw>.cv,html.android .kt .cvw>.mz{width:152px;height:152px;border-radius:10px}
 html.android .kt .cvw::after{border-radius:10px}
@@ -427,8 +427,8 @@ html.android #kuyrukListe,html.android #benzerKutu{padding:0 4px 12px}
 
 /* ---- Dinleme Ozeti (#/ozet) — Android Apple Music Replay tarzi ---- */
 html.android #rail .nv{font-size:10.5px}
-html.android #ozSekme{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;border-bottom:0;background:var(--s2);padding:3px;border-radius:12px;margin-top:12px}
-html.android #ozSekme button{padding:8px 4px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+html.android #ozSekme{display:flex;gap:3px;border-bottom:0;background:var(--s2);padding:3px;border-radius:12px;margin-top:12px}
+html.android #ozSekme button{flex:1 1 auto;padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
 html.android #ozSekme button.on{background:var(--s3);color:var(--txt);box-shadow:0 2px 8px #00000038}
 html.android #ozSekme button.on::after{display:none}
 html.android #ozIcerik>.sat{flex-direction:column;align-items:stretch;gap:14px;margin:18px 0 18px!important}

@@ -11,6 +11,13 @@
 
 Bağlantılar her zaman en son sürümü indirir · The links always download the latest version · [Tüm sürümler / All releases](https://github.com/Kyze-vl/vaalz-music/releases)
 
+<p align="center">
+  <img src="docs/ekran/android-ana.jpg" width="200" alt="Ana sayfa / Home">
+  <img src="docs/ekran/android-ozet.jpg" width="200" alt="Dinleme Özeti / Listening recap">
+  <img src="docs/ekran/android-hikaye-2.jpg" width="200" alt="Hikâye Modu / Story mode">
+  <img src="docs/ekran/android-calar.jpg" width="200" alt="Çalar / Player">
+</p>
+
 [Türkçe](#türkçe) · [English](#english)
 
 ---
