@@ -3,6 +3,14 @@
 **Hafif, hızlı, yerel müzik çalar. İstersen YouTube Music, Spotify ve Deezer playlistlerini içe aktarır.**
 *A light, fast, local music player. Optionally imports your YouTube Music, Spotify and Deezer playlists.*
 
+## ⬇️ İndir · Download
+
+- 📱 **[Android APK](https://github.com/Kyze-vl/vaalz-music/releases/latest/download/VaalzMusic-android.apk)** · Android 10+ (indirip aç, "bilinmeyen kaynaklar"a izin ver · open it and allow "unknown sources")
+- 🐧 **[Linux](https://github.com/Kyze-vl/vaalz-music/releases/latest/download/VaalzMusic-linux.tar.gz)** · `tar.gz`
+- 🪟 **[Windows](https://github.com/Kyze-vl/vaalz-music/releases/download/v0.2.0/VaalzMusic-v0.2.0-windows.zip)** · v0.2.0 `zip`
+
+Bağlantılar her zaman en son sürümü indirir · The links always download the latest version · [Tüm sürümler / All releases](https://github.com/Kyze-vl/vaalz-music/releases)
+
 [Türkçe](#türkçe) · [English](#english)
 
 ---
@@ -34,7 +42,7 @@ Vaalz Music, sevdiğin parçaları kendi bilgisayarına indirip sade bir arayüz
 > Windows 10/11 ve Microsoft Edge gerekir (arayüz Edge'in uygulama penceresinde açılır).
 
 #### Linux
-1. `VaalzMusic-…-linux.tar.gz` dosyasını indirip çıkar: `tar xzf VaalzMusic-*-linux.tar.gz && cd VaalzMusic-linux`
+1. `VaalzMusic-linux.tar.gz` dosyasını indirip çıkar: `tar xzf VaalzMusic*linux.tar.gz && cd VaalzMusic-linux`
 2. Çalıştır: `./vaalzmusic.sh` (Python 3.8+ gerekir; ek paket yok). İstersen uygulama menüsüne ekle: `./vaalzmusic.sh --shortcut`
 3. Arayüz Chrome / Chromium / Edge / Brave varsa uygulama penceresinde, yoksa varsayılan tarayıcında (ör. Firefox) bir sekmede açılır.
 4. İndirme için araçlar Ayarlar > Sistem durumu'ndan kurulur: **yt-dlp** ve **deno** GitHub'daki resmi sürümlerden `~/.local/bin` içine (root gerekmez), **ffmpeg** paket yöneticinle (`apt`/`dnf`/`pacman`, şifre penceresi açılır). Betik açık: [`kurulum.sh`](kurulum.sh). Elle: `bash kurulum.sh --paketler yt-dlp,deno,ffmpeg`
@@ -112,7 +120,7 @@ Vaalz Music is a light Windows music player that lets you download the tracks yo
 > Requires Windows 10/11 and Microsoft Edge (the UI opens in an Edge app window).
 
 #### Linux
-1. Download and extract `VaalzMusic-…-linux.tar.gz`: `tar xzf VaalzMusic-*-linux.tar.gz && cd VaalzMusic-linux`
+1. Download and extract `VaalzMusic-linux.tar.gz`: `tar xzf VaalzMusic*linux.tar.gz && cd VaalzMusic-linux`
 2. Run `./vaalzmusic.sh` (needs Python 3.8+, no extra packages). To add it to your applications menu: `./vaalzmusic.sh --shortcut`
 3. The UI opens in an app window if Chrome / Chromium / Edge / Brave is installed, otherwise in a tab of your default browser (e.g. Firefox).
 4. For downloading, tools are installed from Settings > System status: **yt-dlp** and **deno** from the official GitHub releases into `~/.local/bin` (no root), **ffmpeg** through your package manager (`apt`/`dnf`/`pacman`, a password prompt appears). The script is open: [`kurulum.sh`](kurulum.sh). Manually: `bash kurulum.sh --paketler yt-dlp,deno,ffmpeg`
