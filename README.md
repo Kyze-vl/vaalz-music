@@ -14,6 +14,9 @@ Vaalz Music, sevdiğin parçaları kendi bilgisayarına indirip sade bir arayüz
 ### Özellikler
 - Koyu/sade arayüz, 11 tema (gradyan temalar dahil) ve albüm kapağından otomatik vurgu rengi
 - Karışık çalma, döngü, kuyruk (sürükle-bırak), uyku zamanlayıcısı
+- **Dinleme Özeti:** son 7 gün / 30 gün / bu yıl / tüm zamanlar için en çok dinlenen parçalar ve sanatçılar, saat ve gün grafikleri, "Hikâye Modu", PNG özet kartı ve özetten playlist
+- **Discord durumu:** çalan şarkı Discord profilinde görünür (Ayarlar'dan kapatılabilir; masaüstü)
+- Linux: KDE/GNOME medya denetimleri ve klavye medya tuşları (MPRIS)
 - **%200'e kadar ses**, 10 bantlı ekolayzır, **ses eşitleme** (LUFS) ve **crossfade**
 - Senkronlu sözler (isteğe bağlı, [lrclib.net](https://lrclib.net))
 - Playlist oluşturma, beğenme, sürükle-bırak sıralama
@@ -50,6 +53,7 @@ Bu depoda **yt-dlp, ffmpeg ya da başka bir üçüncü taraf program yoktur.** �
 - Kurulumu yapan betik tamamen açıktır: [`kurulum.ps1`](kurulum.ps1) (kısa ve okunabilir bir betik). Yalnızca yukarıdaki üç paketi `winget install` ile kurar. **winget yoksa** (örneğin Windows Server) aynı üç aracı yalnızca şu resmi adreslerden uygulamanın yanındaki `araclar\` klasörüne indirir: yt-dlp ve deno için `github.com/yt-dlp/yt-dlp` ile `github.com/denoland/deno` sürüm sayfaları, ffmpeg için `gyan.dev/ffmpeg/builds`. Bu yolda indirmeler winget'in yaptığı gibi sağlama toplamıyla doğrulanmaz. Betik başka hiçbir şey indirmez ve çalıştırmaz.
 - Betik **yalnızca sen düğmeye bastığında** çalışır. İstersen kendin de kurabilirsin: `winget install --id yt-dlp.yt-dlp` · `winget install --id Gyan.FFmpeg` · `winget install --id DenoLand.Deno`
 - Hiçbir kişisel veri toplanmaz, hiçbir yere gönderilmez. Telemetri, hesap, reklam yok. Sunucu yalnızca `127.0.0.1`'de (bu bilgisayarda) dinler.
+- **Discord durumu varsayılan olarak açıktır:** Discord masaüstü uygulaması açıksa, çalan şarkının adı, sanatçısı ve YouTube kimliği (kapak ve "YouTube Music'te Dinle" bağlantısı için) bilgisayardaki Discord'a yerel bağlantıyla verilir; Discord bunu profilinde gösterir. Ayarlar > "Discord durumunda çalan şarkıyı göster" ile kapatılır. Dinleme geçmişi (Özet için) yalnızca bu bilgisayarda `veri/gecmis.jsonl` dosyasında tutulur.
 - İnternet **yalnızca** şu durumlarda kullanılır: playlist senkronu, Spotify/Deezer liste okuma (Spotify'ın herkese açık gömme sayfası, Deezer'ın açık API'si; giriş ya da anahtar gerekmez), indirme, Ana Sayfa önerileri (sayfa açıkken, 24 saatte bir), "Benzer" sekmesi (parça başına bir kez), uzak kapaklar, YouTube araması (arama kutusu, her arama ~0,5 MB) ve (isteğe bağlı) söz arama. Ayarlar'daki sayaç tahmini kullanımı gösterir.
 - **Tarayıcı çerezleri varsayılan olarak kapalıdır.** Premium ses kalitesi için isteğe bağlı olarak Ayarlar'dan açılabilir; bu durumda yt-dlp, seçtiğin tarayıcıdaki YouTube oturumunu *yerelde* okur ve yalnızca YouTube'a gönderir.
 
@@ -88,6 +92,9 @@ Vaalz Music is a light Windows music player that lets you download the tracks yo
 ### Features
 - Clean dark UI, 11 themes (including gradient themes), automatic accent colour from album art
 - Shuffle, repeat, drag-and-drop queue, sleep timer
+- **Listening recap:** top tracks and artists for the last 7 days / 30 days / this year / all time, hour and weekday charts, "Story mode", a PNG summary card and a playlist from your recap
+- **Discord status:** the playing track shows on your Discord profile (can be turned off in Settings; desktop)
+- Linux: KDE/GNOME media controls and keyboard media keys (MPRIS)
 - Volume up to **200%**, 10-band equaliser, **loudness normalisation** (LUFS) and **crossfade**
 - Synced lyrics (optional, via [lrclib.net](https://lrclib.net))
 - Playlists, likes, drag-and-drop ordering
@@ -124,6 +131,7 @@ This repository contains **no yt-dlp, ffmpeg or any other third-party program.**
 - The installer script is fully open: [`kurulum.ps1`](kurulum.ps1) (a short, readable script). It only runs `winget install` for the three packages above. **Without winget** (e.g. Windows Server) it downloads the same three tools only from these official addresses into an `araclar\` folder next to the app: the `github.com/yt-dlp/yt-dlp` and `github.com/denoland/deno` release pages for yt-dlp and deno, and `gyan.dev/ffmpeg/builds` for ffmpeg. On this path the downloads are not checksum-verified the way winget does. The script downloads and executes nothing else.
 - It runs **only when you click the button**. You can also install them yourself: `winget install --id yt-dlp.yt-dlp` · `winget install --id Gyan.FFmpeg` · `winget install --id DenoLand.Deno`
 - No personal data is collected or sent anywhere. No telemetry, accounts or ads. The server listens only on `127.0.0.1`.
+- **Discord status is on by default:** if the Discord desktop app is running, the playing track's title, artist and YouTube id (for the cover and a "Listen on YouTube Music" button) are handed to Discord on this PC over its local connection; Discord shows them on your profile. Turn it off in Settings > "Show the playing track in Discord status". Listening history (for the recap) is kept only on this computer in `veri/gecmis.jsonl`.
 - The internet is used **only** for: playlist sync, reading Spotify/Deezer lists (Spotify's public embed page and Deezer's open API; no login or key needed), downloads, home-page suggestions (while the page is open, once per 24 h), the "Similar" tab (once per track), remote covers, and YouTube search (each search ~0.5 MB) and (optional) lyrics. A counter in Settings shows the estimated usage.
 - **Browser cookies are off by default.** You may enable them in Settings for Premium audio quality; yt-dlp then reads your YouTube session from the chosen browser *locally* and sends it only to YouTube.
 

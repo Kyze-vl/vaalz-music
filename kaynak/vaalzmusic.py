@@ -21,6 +21,7 @@ import re
 import shutil
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -70,6 +71,7 @@ VARSAYILAN = {
     "es_zamanli": 4,            # ayni anda kac parca indirilsin
     "playlists": [],            # takip edilen YouTube Music playlist linkleri (ilk acilista bos)
     "dil": "tr",                # arayuz dili: "tr" ya da "en" (web/dil/<dil>.json degisim listesi sunulurken uygulanir)
+    "discord_rpc": True,        # Discord masaustu durumunda calan sarkiyi goster (yerel IPC)
 }
 KILIT = threading.RLock()
 PORT_AKTIF = [8765]
@@ -1409,6 +1411,233 @@ def soz_bul(vid):
 
 
 # ---------------------------------------------------------------------------
+# Discord Rich Presence (saf Python yerel IPC; dis paket gerekmez, Windows + Linux)
+# ---------------------------------------------------------------------------
+
+DISCORD_APP_ID = "1577417736613662874"
+
+
+def _dc_metin(s, yedek="Vaalz Music"):
+    s = re.sub(r"\s+", " ", str(s or "")).strip()
+    if not s:
+        s = yedek
+    if len(s) < 2:
+        s = s + " "
+    return s[:128]
+
+
+class DiscordRPC:
+    """Discord masaustu istemcisiyle yerel IPC (Linux Unix socket / Windows named pipe) uzerinden konusur."""
+
+    def __init__(self, app_id=DISCORD_APP_ID):
+        self.app_id = app_id
+        self._kilit = threading.Lock()
+        self._olay = threading.Event()
+        self._bag = None          # socket (Linux) ya da dosya (Windows pipe)
+        self._durum = None        # {"id", "durum", "pozisyon", "sure", "zaman"}
+        self._son_imza = None
+        self.bagli = False
+        self._basladi = False
+
+    def baslat(self):
+        if self._basladi or VM_KOK:
+            return
+        self._basladi = True
+        threading.Thread(target=self._dongu, daemon=True).start()
+
+    def _ipc_yollari(self):
+        if os.name == "nt":
+            return [rf"\\.\pipe\discord-ipc-{i}" for i in range(10)]
+        kokler = []
+        for k in ("XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"):
+            v = os.environ.get(k)
+            if v and v not in kokler:
+                kokler.append(v)
+        if "/tmp" not in kokler:
+            kokler.append("/tmp")
+        altlar = ("", "app/com.discordapp.Discord", "snap.discord",
+                  "app/com.discordapp.DiscordCanary", "app/com.discordapp.DiscordPTB")
+        yollar = []
+        for kok in kokler:
+            for alt in altlar:
+                d = os.path.join(kok, alt) if alt else kok
+                if not os.path.isdir(d):
+                    continue
+                for i in range(10):
+                    p = os.path.join(d, f"discord-ipc-{i}")
+                    if os.path.exists(p):
+                        yollar.append(p)
+        return yollar
+
+    def _kapat_bag(self):
+        b = self._bag
+        self._bag = None
+        self.bagli = False
+        self._son_imza = None
+        if b is not None:
+            try:
+                b.close()
+            except Exception:
+                pass
+
+    def _gonder(self, op, veri):
+        ham = json.dumps(veri, ensure_ascii=False).encode("utf-8")
+        paket = struct.pack("<II", op, len(ham)) + ham
+        if os.name == "nt":
+            self._bag.write(paket)
+            self._bag.flush()
+        else:
+            self._bag.sendall(paket)
+
+    def _oku_tam(self, n):
+        buf = bytearray()
+        while len(buf) < n:
+            parca = self._bag.read(n - len(buf)) if os.name == "nt" else self._bag.recv(n - len(buf))
+            if not parca:
+                raise ConnectionError("Discord IPC baglantisi kapandi")
+            buf.extend(parca)
+        return bytes(buf)
+
+    def _al(self):
+        bas = self._oku_tam(8)
+        op, uzunluk = struct.unpack("<II", bas)
+        if uzunluk > 1_048_576:
+            raise ValueError("Discord IPC paketi cok buyuk")
+        govde = self._oku_tam(uzunluk) if uzunluk else b"{}"
+        return op, json.loads(govde.decode("utf-8", "replace"))
+
+    def _baglan(self):
+        if self._bag is not None:
+            return True
+        for yol in self._ipc_yollari():
+            try:
+                if os.name == "nt":
+                    b = open(yol, "r+b", buffering=0)
+                else:
+                    b = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    b.settimeout(3.0)
+                    b.connect(yol)
+                self._bag = b
+                self._gonder(0, {"v": 1, "client_id": self.app_id})
+                op, yanit = self._al()
+                if op == 1 and yanit.get("evt") == "READY":
+                    self.bagli = True
+                    return True
+                self._kapat_bag()
+            except Exception:
+                self._kapat_bag()
+        return False
+
+    def _aktivite_kur(self, d):
+        if not d or d.get("durum") == "kapali" or not cfg.get("discord_rpc", True):
+            return None
+        vid = d.get("id") or ""
+        with KILIT:
+            t = dict(tracks.get(vid) or {})
+        if not t and not d.get("title"):
+            return None
+        caliyor = d.get("durum") == "cal"
+        baslik = _dc_metin(t.get("title") or d.get("title"), "Vaalz Music")
+        sanatci = (t.get("artist") or d.get("artist") or "").strip()
+        album = (t.get("album") or "").strip()
+        alt = sanatci or "Vaalz Music"
+        if not caliyor:
+            alt = f"{alt} · Duraklatıldı" if sanatci else "Duraklatıldı"
+        yt_mi = bool(re.fullmatch(r"[A-Za-z0-9_-]{11}", vid))
+        kapak = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg" if yt_mi else "vaalz_logo_512"
+        akt = {
+            "type": 2,   # Listening ("Vaalz Music dinliyor")
+            "details": baslik,
+            "state": _dc_metin(alt),
+            "assets": {
+                "large_image": kapak,
+                "large_text": _dc_metin(album or "Vaalz Music"),
+                "small_image": "vaalz_logo_512",
+                "small_text": "Vaalz Music" if caliyor else "Duraklatıldı",
+            },
+        }
+        sure = float(d.get("sure") or t.get("duration") or 0)
+        poz = max(0.0, float(d.get("pozisyon") or 0))
+        if caliyor and sure > 0:
+            gecen = max(0.0, time.time() - float(d.get("zaman") or time.time()))
+            simdi_poz = min(sure, poz + gecen)
+            bas = int(time.time() - simdi_poz)
+            akt["timestamps"] = {"start": bas, "end": int(bas + sure)}
+        if yt_mi:
+            akt["buttons"] = [{"label": "YouTube Music'te Dinle", "url": f"https://music.youtube.com/watch?v={vid}"}]
+        return akt
+
+    def guncelle(self, vid, durum_ad, pozisyon=0.0, sure=0.0):
+        with self._kilit:
+            self._durum = {
+                "id": vid or "",
+                "durum": durum_ad or "kapali",
+                "pozisyon": float(pozisyon or 0),
+                "sure": float(sure or 0),
+                "zaman": time.time(),
+            }
+        self._olay.set()
+
+    def temizle(self):
+        with self._kilit:
+            self._durum = {"id": "", "durum": "kapali", "pozisyon": 0.0, "sure": 0.0, "zaman": time.time()}
+        try:
+            if self._bag is not None:
+                self._gonder(1, {"cmd": "SET_ACTIVITY", "args": {"pid": os.getpid(), "activity": None}, "nonce": uuid.uuid4().hex})
+                self._al()
+        except Exception:
+            pass
+        finally:
+            self._kapat_bag()
+
+    def uyandir(self):
+        self._olay.set()
+
+    def _uygula(self):
+        with self._kilit:
+            d = dict(self._durum) if self._durum else None
+        if not cfg.get("discord_rpc", True):
+            if self._bag is not None:
+                try:
+                    self._gonder(1, {"cmd": "SET_ACTIVITY", "args": {"pid": os.getpid(), "activity": None}, "nonce": uuid.uuid4().hex})
+                    self._al()
+                except Exception:
+                    pass
+                self._kapat_bag()
+            return
+        # Duraklatildiysa 5 dk sonra durumu temizle ki profilde takili kalmasin
+        if d and d.get("durum") == "durdu" and time.time() - d.get("zaman", 0) > 300:
+            d = {"id": "", "durum": "kapali", "pozisyon": 0.0, "sure": 0.0, "zaman": time.time()}
+        akt = self._aktivite_kur(d)
+        if akt is None and self._bag is None:
+            return
+        imza = json.dumps(akt, sort_keys=True, ensure_ascii=False)
+        if imza == self._son_imza and self._bag is not None:
+            return
+        if not self._baglan():
+            return
+        try:
+            self._gonder(1, {"cmd": "SET_ACTIVITY", "args": {"pid": os.getpid(), "activity": akt}, "nonce": uuid.uuid4().hex})
+            self._al()
+            self._son_imza = imza
+        except Exception:
+            self._kapat_bag()
+
+    def _dongu(self):
+        while True:
+            self._olay.wait(timeout=15.0)
+            self._olay.clear()
+            time.sleep(0.25)   # hizli parca atlamalarini birlestir
+            try:
+                self._uygula()
+            except Exception:
+                self._kapat_bag()
+
+
+DISCORD = DiscordRPC()
+
+
+# ---------------------------------------------------------------------------
 # Ozetler
 # ---------------------------------------------------------------------------
 
@@ -1439,10 +1668,221 @@ def ag_json():
     return {"oturum": oturum_ag[0], "ay": stats["ag"].get(time.strftime("%Y-%m"), 0)}
 
 
+# ---------------------------------------------------------------------------
+# Dinleme gecmisi ve ozet (Spotify Wrapped / YT Music Recap tarzi)
+# ---------------------------------------------------------------------------
+
+GECMIS_YOL = os.path.join(VERI, "gecmis.jsonl")
+
+
+def gecmis_ekle(vid, sn=0, liste=""):
+    """Her dinlemeyi tarih damgasiyla veri/gecmis.jsonl dosyasina satir olarak ekler."""
+    if not vid:
+        return
+    kayit = {"t": int(time.time()), "id": vid, "sn": max(0, int(sn or 0))}
+    if liste and not str(liste).startswith("__"):
+        kayit["l"] = str(liste)
+    try:
+        with open(GECMIS_YOL, "a", encoding="utf-8") as f:
+            f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def gecmis_oku():
+    if not os.path.exists(GECMIS_YOL):
+        return []
+    satirlar = []
+    try:
+        with open(GECMIS_YOL, "r", encoding="utf-8") as f:
+            for s in f:
+                s = s.strip()
+                if not s:
+                    continue
+                try:
+                    satirlar.append(json.loads(s))
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return satirlar
+
+
+def _dinleme_kisiligi(toplam_dinleme, farkli_parca, farkli_sanatci, top_parcalar, saatler, tarihce_say):
+    if toplam_dinleme <= 0:
+        return {"ad": "Yeni Başlangıç", "aciklama": "Dinledikçe müzik profilin burada şekillenecek.", "etiket": "Henüz veri yok"}
+    if tarihce_say >= 10:
+        gece = sum(saatler[22:24]) + sum(saatler[0:5])
+        sabah = sum(saatler[6:12])
+        if gece / tarihce_say >= 0.36:
+            return {"ad": "Gece Kuşu", "aciklama": "En sevdiğin şarkılar gece geç saatlerde dönüyor.", "etiket": f"Dinlemelerin %{round(gece / tarihce_say * 100)}'i gece"}
+        if sabah / tarihce_say >= 0.35:
+            return {"ad": "Sabah Enerjisi", "aciklama": "Güne müzikle başlamayı seviyorsun.", "etiket": f"Dinlemelerin %{round(sabah / tarihce_say * 100)}'i sabah"}
+    ilk_oran = (top_parcalar[0]["dinleme"] / toplam_dinleme) if top_parcalar else 0
+    ilk3_oran = (sum(x["dinleme"] for x in top_parcalar[:3]) / toplam_dinleme) if top_parcalar else 0
+    if ilk_oran >= 0.12 or ilk3_oran >= 0.25:
+        return {"ad": "Sadık Dinleyici", "aciklama": "Sevdiğin bir parçayı bulunca kolay kolay bırakmıyorsun.", "etiket": f"İlk 3 parça toplamın %{round(ilk3_oran * 100)}'i"}
+    if farkli_parca >= 60 and (farkli_sanatci / max(1, toplam_dinleme) >= 0.22 or farkli_sanatci >= 40):
+        return {"ad": "Müzik Kaşifi", "aciklama": "Tek bir sanatçıda kalmıyor, geniş bir arşivde geziyorsun.", "etiket": f"{farkli_sanatci} farklı sanatçı"}
+    return {"ad": "Dengeli Kulak", "aciklama": "Hem favorilerine sadıksın hem de yeni parçalara yer açıyorsun.", "etiket": f"{farkli_parca} farklı parça"}
+
+
+def ozet_hesapla(donem="tum"):
+    simdi = time.time()
+    bu_yil = int(time.strftime("%Y"))
+    yil_bas = time.mktime(time.strptime(f"{bu_yil}-01-01 00:00:00", "%Y-%m-%d %H:%M:%S"))
+    esik = {"hafta": simdi - 7 * 86400, "ay": simdi - 30 * 86400, "yil": yil_bas}.get(donem, 0)
+    ham = gecmis_oku()
+    secili = [x for x in ham if (x.get("t") or 0) >= esik]
+
+    with KILIT:
+        parca_bilgi = dict(tracks)
+        liste_bilgi = dict(playlists)
+        eski_plays = dict(stats.get("plays") or {})
+        try:
+            kapaklar = set(os.listdir(vm_klasoru("kapaklar")))
+        except OSError:
+            kapaklar = set()
+
+    parca_say = collections.Counter()
+    parca_sn = collections.Counter()
+    liste_say = collections.Counter()
+    liste_sn = collections.Counter()
+    saatler = [0] * 24
+    gunler = [0] * 7
+    aylar_say = collections.Counter()
+    aylar_sn = collections.Counter()
+    aktif_gunler = set()
+    log_parca_say = collections.Counter()
+
+    for x in ham:
+        vid = x.get("id")
+        if vid:
+            log_parca_say[vid] += 1
+
+    for x in secili:
+        vid = x.get("id")
+        if not vid:
+            continue
+        t = parca_bilgi.get(vid) or {}
+        sn = int(x.get("sn") or t.get("duration") or 180)
+        ts = int(x.get("t") or 0)
+        parca_say[vid] += 1
+        parca_sn[vid] += sn
+        lid = x.get("l") or ""
+        if lid and lid in liste_bilgi:
+            liste_say[lid] += 1
+            liste_sn[lid] += sn
+        if ts > 0:
+            lt = time.localtime(ts)
+            saatler[lt.tm_hour] += 1
+            gunler[lt.tm_wday] += 1
+            ay_k = time.strftime("%Y-%m", lt)
+            aylar_say[ay_k] += 1
+            aylar_sn[ay_k] += sn
+            aktif_gunler.add(time.strftime("%Y-%m-%d", lt))
+
+    # Geriye donuk uyum: gecmis.jsonl oncesindeki stats.json dinlemelerini "tum" donemine dahil et
+    eski_eklenen = 0
+    if donem == "tum":
+        for vid, adet in eski_plays.items():
+            fark = int(adet or 0) - log_parca_say.get(vid, 0)
+            if fark > 0:
+                t = parca_bilgi.get(vid) or {}
+                sure_sn = int(t.get("duration") or 180)
+                parca_say[vid] += fark
+                parca_sn[vid] += fark * sure_sn
+                eski_eklenen += fark
+
+    # Sanatci toplamlari
+    sanatci_say = collections.Counter()
+    sanatci_sn = collections.Counter()
+    sanatci_parca = collections.defaultdict(set)
+    sanatci_ornek = {}
+    for vid, adet in parca_say.items():
+        t = parca_bilgi.get(vid) or {}
+        san = (t.get("artist") or "").strip()
+        if not san:
+            continue
+        sanatci_say[san] += adet
+        sanatci_sn[san] += parca_sn[vid]
+        sanatci_parca[san].add(vid)
+        if san not in sanatci_ornek or parca_say[vid] > parca_say.get(sanatci_ornek[san], 0):
+            sanatci_ornek[san] = vid
+
+    # En uzun kesintisiz dinleme serisi (gun)
+    seri = 0
+    if aktif_gunler:
+        gun_nolar = sorted(int(time.mktime(time.strptime(g, "%Y-%m-%d")) // 86400) for g in aktif_gunler)
+        cur = 1
+        seri = 1
+        for i in range(1, len(gun_nolar)):
+            if gun_nolar[i] == gun_nolar[i - 1] + 1:
+                cur += 1
+                if cur > seri:
+                    seri = cur
+            else:
+                cur = 1
+
+    top_parcalar = []
+    for vid, adet in parca_say.most_common(25):
+        t = parca_bilgi.get(vid) or {}
+        top_parcalar.append({
+            "id": vid,
+            "title": t.get("title") or vid,
+            "artist": t.get("artist") or "",
+            "dinleme": adet,
+            "sn": parca_sn[vid],
+            "kapak": (vid + ".jpg") in kapaklar,
+            "var": bool(dosya_yolu(vid)),
+        })
+
+    top_sanatcilar = []
+    for san, adet in sanatci_say.most_common(12):
+        oid = sanatci_ornek.get(san, "")
+        top_sanatcilar.append({
+            "ad": san,
+            "dinleme": adet,
+            "sn": sanatci_sn[san],
+            "parca_sayisi": len(sanatci_parca[san]),
+            "ornek_id": oid,
+            "kapak": (oid + ".jpg") in kapaklar,
+        })
+
+    top_listeler = []
+    for lid, adet in liste_say.most_common(8):
+        pl = liste_bilgi.get(lid) or {}
+        top_listeler.append({"id": lid, "title": pl.get("title") or lid, "dinleme": adet, "sn": liste_sn[lid]})
+
+    toplam_dinleme = sum(parca_say.values())
+    toplam_sn = sum(parca_sn.values())
+    aylar = [{"ay": k, "dinleme": aylar_say[k], "sn": aylar_sn[k]} for k in sorted(aylar_say)[-12:]]
+
+    return {
+        "donem": donem,
+        "yil": bu_yil,
+        "toplam_sn": toplam_sn,
+        "toplam_dinleme": toplam_dinleme,
+        "farkli_parca": len(parca_say),
+        "farkli_sanatci": len(sanatci_say),
+        "seri_gun": seri,
+        "tarihce_say": len(secili),
+        "eski_dahil": eski_eklenen > 0,
+        "top_parcalar": top_parcalar,
+        "top_sanatcilar": top_sanatcilar,
+        "top_listeler": top_listeler,
+        "saatler": saatler,
+        "gunler": gunler,
+        "aylar": aylar,
+        "kisilik": _dinleme_kisiligi(toplam_dinleme, len(parca_say), len(sanatci_say), top_parcalar, saatler, len(secili)),
+    }
+
+
 def ayarlar_json():
     return {"cookies_browser": cfg["cookies_browser"], "format": cfg["format"],
             "playlists": cfg["playlists"], "indirilenler": cfg["indirilenler"], "otomatik_oneri": cfg["otomatik_oneri"],
-            "veri_tasarrufu": cfg["veri_tasarrufu"], "es_zamanli": cfg["es_zamanli"], "dil": cfg.get("dil", "tr")}
+            "veri_tasarrufu": cfg["veri_tasarrufu"], "es_zamanli": cfg["es_zamanli"], "dil": cfg.get("dil", "tr"),
+            "discord_rpc": cfg.get("discord_rpc", True)}
 
 
 # ---------------------------------------------------------------------------
@@ -1546,7 +1986,7 @@ class Istek(BaseHTTPRequestHandler):
 
     def _json(self, veri, kod=200):
         dil = cfg.get("dil", "tr")
-        if dil != "tr" and not self.path.startswith(("/api/kutuphane", "/api/oneriler", "/api/ara", "/api/benzer")):
+        if dil != "tr" and not self.path.startswith(("/api/kutuphane", "/api/oneriler", "/api/ara", "/api/benzer", "/api/ozet")):
             veri = mesajlari_cevir(veri, None, dil)
         b = json.dumps(veri, ensure_ascii=False).encode("utf-8")
         self.send_response(kod)
@@ -1624,6 +2064,19 @@ class Istek(BaseHTTPRequestHandler):
             if p == "/api/ping":
                 son_ping[0] = time.time()
                 return self._json({"ok": True, "app": "vaalz-music", "api_version": 1})
+            if p == "/api/kapat":
+                # GET oldugu icin baska bir sitenin <img>/fetch ile uygulamayi kapatmasini engelle (urllib bu basliklari gondermez)
+                if self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site") or \
+                        (self.headers.get("Origin") and self.headers.get("Origin") not in (f"http://127.0.0.1:{PORT_AKTIF[0]}", f"http://localhost:{PORT_AKTIF[0]}")):
+                    return self._json({"hata": "yasak"}, 403)
+                self._json({"ok": True})
+                def _kapat():
+                    time.sleep(0.15)
+                    DISCORD.temizle()
+                    kaydet()
+                    os._exit(0)
+                threading.Thread(target=_kapat, daemon=True).start()
+                return
             if p == "/api/kutuphane":
                 return self._json(kutuphane_json())
             if p == "/api/durum":
@@ -1634,6 +2087,11 @@ class Istek(BaseHTTPRequestHandler):
                     return self._json(d)
             if p == "/api/ag":
                 return self._json(ag_json())
+            if p == "/api/ozet":
+                donem = (q.get("donem") or ["tum"])[0]
+                if donem not in ("hafta", "ay", "yil", "tum"):
+                    donem = "tum"
+                return self._json(ozet_hesapla(donem))
             if p == "/api/ayarlar":
                 return self._json(ayarlar_json())
             if p == "/api/oneriler":
@@ -1770,6 +2228,8 @@ class Istek(BaseHTTPRequestHandler):
                 v = g.get("id")
                 stats["plays"][v] = stats["plays"].get(v, 0) + 1
                 stats["recent"] = ([v] + [x for x in stats["recent"] if x != v])[:60]
+                sn = g.get("sn") or (tracks.get(v) or {}).get("duration") or 0
+                gecmis_ekle(v, sn, g.get("liste") or "")
                 kaydet()
                 return {"ok": True}
             if p == "/api/cal":
@@ -1777,6 +2237,13 @@ class Istek(BaseHTTPRequestHandler):
                     stats["lists"][g["liste"]] = int(time.time())
                     kaydet()
                 return {"ok": True}
+            if p == "/api/simdi-calan":
+                vid = g.get("id") or ""
+                if vid and not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", str(vid)):
+                    vid = ""
+                durum_ad = g.get("durum") if g.get("durum") in ("cal", "durdu", "kapali") else "kapali"
+                DISCORD.guncelle(vid, durum_ad, g.get("pozisyon") or 0, g.get("sure") or 0)
+                return {"ok": True, "bagli": DISCORD.bagli}
             if p == "/api/begen":
                 v = g.get("id")
                 stats["liked"] = [x for x in stats["liked"] if x != v]
@@ -1834,6 +2301,9 @@ class Istek(BaseHTTPRequestHandler):
                     cfg["es_zamanli"] = max(1, min(8, int(g["es_zamanli"] or 4)))
                 if g.get("dil") in DILLER:
                     cfg["dil"] = g["dil"]
+                if "discord_rpc" in g:
+                    cfg["discord_rpc"] = bool(g["discord_rpc"])
+                    DISCORD.uyandir()
                 if "cookies_browser" in g:
                     CEREZ_YOK[0] = False
                 if "playlists" in g:
@@ -2079,7 +2549,7 @@ def profil_temizle():
             shutil.rmtree(yol, ignore_errors=True)
 
 
-def pencere_ac(url):
+def pencere_ac(url, gizli=False, otocal=False):
     profil_temizle()
     secenekler = ["--disable-extensions", "--disable-default-apps", "--disk-cache-size=20971520", "--media-cache-size=1",
                   "--window-size=1360,840", "--no-first-run", "--no-default-browser-check",
@@ -2091,8 +2561,9 @@ def pencere_ac(url):
     profil = f"--user-data-dir={os.path.join(VERI, 'pencere-profili')}"
     if LINUX:
         if qt_pencere_var():
+            ek = (["--gizli"] if gizli else []) + (["--otocal"] if otocal else [])
             subprocess.Popen([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "pencere_qt.py"), url,
-                              os.path.join(VERI, "pencere-qt"), os.path.join(WEB, "icon.png")],
+                              os.path.join(VERI, "pencere-qt"), os.path.join(WEB, "icon.png")] + ek,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return
         exe = chromium_bul()
@@ -2142,6 +2613,7 @@ def bekci():
             if simdi - baslangic > 90:
                 os._exit(0)
         elif simdi - son_ping[0] > 240 and not durum["mesgul"]:
+            DISCORD.temizle()
             kaydet()
             os._exit(0)
 
@@ -2196,20 +2668,22 @@ def mevcut_ornek(port):
 
 
 def main():
+    gizli = "--gizli" in sys.argv
+    otocal = "--otocal" in sys.argv
     port = cfg["port"]
     if not kilit_al():                           # baska ornek su an basliyor ya da calisiyor: onun hazir olmasini bekle
         for _ in range(30):
             p = mevcut_ornek(port)
             if p:
                 if not os.environ.get("VAALZ_TEST"):
-                    pencere_ac(f"http://127.0.0.1:{p}/")
+                    pencere_ac(f"http://127.0.0.1:{p}/", gizli=gizli, otocal=otocal)
                 return
             time.sleep(0.5)
         return
     p = mevcut_ornek(port)                       # kilitsiz eski surumlerin calisan ornegi
     if p:
         if not os.environ.get("VAALZ_TEST"):
-            pencere_ac(f"http://127.0.0.1:{p}/")
+            pencere_ac(f"http://127.0.0.1:{p}/", gizli=gizli, otocal=otocal)
         return
     srv = None
     for deneme in range(port, port + 12):        # baska bir program portu tutuyorsa siradakini dene
@@ -2227,13 +2701,14 @@ def main():
     srv.daemon_threads = True
     srv.handle_error = lambda *a: None   # tarayici baglantiyi keserse sessiz gec
     threading.Thread(target=calisan, daemon=True).start()
+    DISCORD.baslat()
     if not os.environ.get("VAALZ_TEST"):
         threading.Thread(target=bekci, daemon=True).start()
     threading.Thread(target=tara, daemon=True).start()
     threading.Thread(target=analiz_dongu, daemon=True).start()
     analiz_olay.set()
     if not os.environ.get("VAALZ_TEST"):
-        pencere_ac(url)
+        pencere_ac(url, gizli=gizli, otocal=otocal)
     srv.serve_forever()
 
 

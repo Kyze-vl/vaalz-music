@@ -487,14 +487,29 @@
     kk.addEventListener("click", e => { if (hareketEtti) { e.stopPropagation(); e.preventDefault(); hareketEtti = false; } }, true);   // kaydirma sonrasi tam ekran acilmasin
   }
 
-  // Android geri tusu: once alttan acilan pencereyi, sonra tam ekran calari, sonra ayarlar alt sayfasini kapatir
+  // Android geri tusu: once hikaye modunu, sonra alttan acilan pencereyi, sonra tam ekran calari, sonra ayarlar alt sayfasini kapatir
   window.__vaalzGeri = function () {
+    const hk = document.getElementById("hikaye");
+    if (hk && !hk.hidden && typeof H.hikayeKapat === "function") { H.hikayeKapat(); return true; }
     const md = document.getElementById("modal");
     if (md && !md.hidden && typeof H.modalKapat === "function") { H.modalKapat(); return true; }      // acik pencere (Ekle vb.) once kapanir
     const o = document.getElementById("odak");
     if (o && o.classList.contains("acik")) { if (o.classList.contains("ay-sheet")) o.classList.remove("ay-sheet"); else H.odakKapat(); return true; }
     return ayGeri ? ayGeri() : false;
   };
+
+  // Android Hikaye Modu: asagi kaydirinca kapat (tam ekran calar gibi)
+  const hkEl = document.getElementById("hikaye");
+  if (hkEl) {
+    let hkx = null, hky = null;
+    hkEl.addEventListener("touchstart", e => { hkx = e.touches[0].clientX; hky = e.touches[0].clientY; }, { passive: true });
+    hkEl.addEventListener("touchend", e => {
+      if (hky === null) return;
+      const dy = e.changedTouches[0].clientY - hky, dx = Math.abs(e.changedTouches[0].clientX - hkx);
+      hky = null;
+      if (dy > 95 && dy > dx * 1.5 && typeof H.hikayeKapat === "function") H.hikayeKapat();
+    }, { passive: true });
+  }
 
   // ---- Sekme gecisi anlik olsun: sik okunan GET verileri (ayarlar, internet sayaci) onbellekten hemen verilir, arkada tazelenir ----
   // (api() degismez bir sabit; istekleri yapan fetch'i sararak ayni etkiyi elde ederiz.) Yazma (POST) olunca onbellek bosalir ve arkada yeniden doldurulur.

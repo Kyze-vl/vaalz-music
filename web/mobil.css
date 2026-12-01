@@ -425,5 +425,45 @@ html.android .sl2{font-size:25px;font-weight:700;line-height:1.3;padding:9px 4px
 html.android .sl2.on{opacity:1;transform:scale(1.02)}
 html.android #kuyrukListe,html.android #benzerKutu{padding:0 4px 12px}
 
+/* ---- Dinleme Ozeti (#/ozet) — Android Apple Music Replay tarzi ---- */
+html.android #rail .nv{font-size:10.5px}
+html.android #ozSekme{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;border-bottom:0;background:var(--s2);padding:3px;border-radius:12px;margin-top:12px}
+html.android #ozSekme button{padding:8px 4px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+html.android #ozSekme button.on{background:var(--s3);color:var(--txt);box-shadow:0 2px 8px #00000038}
+html.android #ozSekme button.on::after{display:none}
+html.android #ozIcerik>.sat{flex-direction:column;align-items:stretch;gap:14px;margin:18px 0 18px!important}
+html.android #ozIcerik>.sat h1.b{font-size:28px;font-weight:800;letter-spacing:-.03em}
+html.android #ozIcerik .oz-aks{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+html.android #ozIcerik .oz-aks .btn{justify-content:center;border-radius:12px;height:42px;font-size:13px;font-weight:600;padding:0 12px}
+html.android #ozIcerik .oz-aks .btn.on{grid-column:1/-1;height:46px;border-radius:14px;font-size:14.5px}
+html.android .oz-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:22px}
+html.android .oz-kart{border-radius:16px;padding:14px 15px}
+html.android .oz-kart b{font-size:21px;margin:5px 0 3px}
+html.android .oz-kart small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+html.android .oz-iki{grid-template-columns:minmax(0,1fr);gap:20px}
+html.android .oz-kol{min-width:0}
+html.android .oz-kol h2.b{margin:6px 0 10px;font-size:19px}
+html.android .oz-kol h2.b small{display:none}
+html.android .oz-satir{padding:10px 14px;border-bottom:0;border-radius:0;background:var(--s1);border-left:1px solid var(--line);border-right:1px solid var(--line);position:relative}
+html.android .oz-satir:first-of-type{border-top:1px solid var(--line);border-radius:16px 16px 0 0}
+html.android .oz-satir:last-of-type{border-bottom:1px solid var(--line);border-radius:0 0 16px 16px}
+html.android .oz-satir:only-of-type{border:1px solid var(--line);border-radius:16px}
+html.android .oz-satir+.oz-satir::before{content:"";position:absolute;left:68px;right:0;top:0;height:1px;background:var(--line)}
+html.android .oz-satir .nm{width:18px;font-size:12.5px}
+html.android .oz-satir .cv{width:44px;height:44px;border-radius:8px}
+html.android .oz-satir .cv.yuv{border-radius:50%}
+html.android .oz-satir .mt b{font-size:14.5px;font-weight:600}
+html.android .oz-bar{display:none}
+html.android .oz-graf{border-radius:16px;padding:15px}
+html.android .oz-cubuklar{height:96px}
+
+/* Android Hikaye Modu: tam ekran, kenardan kenara yerel story deneyimi */
+html.android #hikaye{padding:0;background:#09090d;backdrop-filter:none}
+html.android #hikaye .hk-ok{display:none}
+html.android #hikaye .hk-kart{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;border:0;box-shadow:none;padding:max(18px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom))}
+html.android #hikaye .hk-dev{font-size:62px}
+html.android #hikaye .hk-kapak{width:min(230px,62vw);height:min(230px,62vw)}
+html.android #hikaye .hk-dip{padding-bottom:6px}
+
 
 

@@ -46,6 +46,8 @@ const P = {
   chevl: ["", '<path d="m15 18-6-6 6-6"/>'],
   chevr: ["", '<path d="m9 18 6-6-6-6"/>'],
   pencil: ["", '<path d="M17 3a2.850 2.830 0 1 1 4 4L7.500 20.500 2 22l1.500-5.500Z"/>'],
+  chart: ["", '<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>'],
+  spark: ["", '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>'],
 };
 const I = n => `<svg class="ic ${P[n][0] === "fill" ? "dolu" : ""}" viewBox="0 0 24 24" aria-hidden="true">${P[n][1]}</svg>`;
 document.querySelectorAll("i[data-i]").forEach(e => { e.outerHTML = I(e.dataset.i); });
@@ -408,8 +410,309 @@ async function sayfaAyarlar() {
    <label class="f">Çerezler için tarayıcı <small>Premium 256 kbps ses için YouTube'a girişli tarayıcı; boş = kapalı</small></label><input class="inp" id="aCerez" value="${esc(a.cookies_browser)}" placeholder="firefox">
    <label class="f">İndirilenler klasörü</label><div class="ip"><input class="inp" disabled value="${esc(a.indirilenler)}" style="flex:1"><button class="btn" data-act="klasorAc">${I("folder")}Klasörü aç</button></div><p class="not">Müzikler bu klasörde (alt klasörler dahil) durur. Buradan elle sildiğin dosya, uygulama yenilendiğinde kütüphaneden düşer; playlistler kalır.</p>
    <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="aOneri" ${a.otomatik_oneri ? "checked" : ""}> Ana Sayfa'da benzer parçaları otomatik getir (24 saatte bir)</label>
+   ${document.documentElement.classList.contains("android") || (SIS && SIS.os === "android") ? "" : `<label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="aDiscord" ${a.discord_rpc !== false ? "checked" : ""}> Discord durumunda çalan şarkıyı göster <small>Rich Presence · yerel bağlantı</small></label>`}
    <div class="ip" style="margin-top:26px"><button class="btn on" data-act="ayarKaydet">Kaydet</button><span id="aMsg" class="not" style="margin:0"></span></div></div>`;
   $("#aDil").onchange = async e => { await api("/api/ayarlar", { dil: e.target.value }); location.reload(); };   // dili sunucu degistirir; sayfa yeni dille yeniden yuklenir
+  if ($("#aDiscord")) $("#aDiscord").onchange = async e => { await api("/api/ayarlar", { discord_rpc: e.target.checked }); if (e.target.checked && S.qi >= 0) discordBildir(audio.paused ? "durdu" : "cal"); };
+}
+
+// =============================================================== dinleme ozeti (#/ozet) & wrapped hikaye modu
+const OZ_DONEMLER = [["hafta", "Son 7 gün"], ["ay", "Son 30 gün"], ["yil", "Bu yıl"], ["tum", "Tüm zamanlar"]];
+const OZ_GUN = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+let OZ = { donem: "tum", veri: null, slayt: 0 };
+
+function ozetDonemEtiket(d, yil) {
+  return d === "hafta" ? "Son 7 Gün" : d === "ay" ? "Son 30 Gün" : d === "yil" ? `${yil || new Date().getFullYear()} Özeti` : "Tüm Zamanlar";
+}
+function dkYaz(sn) {
+  const dk = Math.round((sn || 0) / 60);
+  return dk.toLocaleString("tr") + " dk";
+}
+let OZ_REQ = 0;
+async function sayfaOzet(donem) {
+  navIsaretle("ozet");
+  if (donem) OZ.donem = donem;
+  const reqId = ++OZ_REQ;
+  const ilk = !$("#ozIcerik");
+  const buYil = (OZ.veri && OZ.veri.yil) || new Date().getFullYear();
+  if (ilk) {
+    const haplar = OZ_DONEMLER.map(([k, ad]) => `<button class="${OZ.donem === k ? "on" : ""}" data-act="ozetDonem" data-k="${k}">${k === "yil" ? buYil : ad}</button>`).join("");
+    main.innerHTML = `<div class="sy"><div class="bas" style="padding-bottom:0"><span class="eyebrow">Dinleme Özeti</span></div><div class="sekme" id="ozSekme">${haplar}</div><div id="ozIcerik"></div></div>`;
+  } else {
+    $("#ozSekme").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === OZ.donem));
+  }
+  let o;
+  try { o = await api("/api/ozet?donem=" + encodeURIComponent(OZ.donem)); }
+  catch (e) { if (reqId === OZ_REQ && $("#ozIcerik")) $("#ozIcerik").innerHTML = `<div class="bos"><h2>Özet yüklenemedi</h2><p>${esc(e.message)}</p></div>`; return; }
+  if (reqId !== OZ_REQ || !/^#\/ozet/.test(decodeURIComponent(location.hash))) return;
+  OZ.veri = o;
+  S.sikIds = o.top_parcalar.filter(x => x.var).map(x => x.id);
+  const icerik = $("#ozIcerik"); if (!icerik) return;
+  const donemAd = ozetDonemEtiket(o.donem, o.yil);
+  $("#ozSekme").querySelectorAll("button").forEach(b => {
+    b.classList.toggle("on", b.dataset.k === o.donem);
+    if (b.dataset.k === "yil") b.textContent = String(o.yil);
+  });
+  if (!o.toplam_dinleme) {
+    icerik.innerHTML = `<div class="bos"><h2>Bu dönem için henüz dinleme yok</h2><p>Şarkıları dinledikçe özetin burada kendiliğinden oluşur.${o.donem !== "tum" ? " Eski dinlemelerini görmek için “Tüm zamanlar”ı seçebilirsin." : ""}</p></div>`;
+    return;
+  }
+  const maxP = Math.max(1, ...o.top_parcalar.map(x => x.dinleme));
+  const maxS = Math.max(1, ...o.top_sanatcilar.map(x => x.dinleme));
+  const saatMax = Math.max(1, ...o.saatler);
+  const gunMax = Math.max(1, ...o.gunler);
+  const enAktifSaat = o.saatler.indexOf(Math.max(...o.saatler));
+  const enAktifGun = o.gunler.indexOf(Math.max(...o.gunler));
+
+  icerik.innerHTML = `
+    <div class="sat" style="margin:24px 0 22px">
+      <div><h1 class="b">${esc(donemAd)}</h1><p class="not" style="margin:4px 0 0">${o.toplam_dinleme.toLocaleString("tr")} dinleme · ${esc(uzunSure(o.toplam_sn))}</p></div>
+      <div class="oz-aks">
+        <button class="btn on" data-act="hikayeAc">${I("spark")}Hikâye Modu</button>
+        <button class="btn" data-act="ozetPng">${I("dl")}Kartı PNG İndir</button>
+        <button class="btn" data-act="ozetListe">${I("plus")}Top ${Math.min(25, S.sikIds.length || o.top_parcalar.length)} Playlist</button>
+      </div>
+    </div>
+    <div class="oz-grid">
+      <div class="oz-kart vurgu"><span>Toplam Süre</span><b>${esc(uzunSure(o.toplam_sn))}</b><small>${esc(dkYaz(o.toplam_sn))} · ${o.toplam_dinleme.toLocaleString("tr")} dinleme</small></div>
+      <div class="oz-kart"><span>Farklı Parça</span><b>${o.farkli_parca.toLocaleString("tr")}</b><small>${o.top_parcalar[0] ? "#1: " + esc(o.top_parcalar[0].title) : ""}</small></div>
+      <div class="oz-kart"><span>Farklı Sanatçı</span><b>${o.farkli_sanatci.toLocaleString("tr")}</b><small>${o.top_sanatcilar[0] ? "#1: " + esc(o.top_sanatcilar[0].ad) : ""}</small></div>
+      <div class="oz-kart"><span>Dinleme Kişiliğin</span><b>${esc(o.kisilik.ad)}</b><small>${esc(o.seri_gun > 1 ? `${o.seri_gun} gün seri · ` : "")}${esc(o.kisilik.etiket)}</small></div>
+    </div>
+    <div class="oz-iki">
+      <div class="oz-kol">
+        <h2 class="b">En çok dinlenen parçalar <small>tıkla ve çal</small></h2>
+        ${o.top_parcalar.slice(0, 10).map((p, i) => `<div class="oz-satir" data-act="satirCal" data-id="${esc(p.id)}" data-liste="__sik">
+          <span class="nm">${i + 1}</span>${cv(p.id, !p.kapak)}
+          <div class="mt"><b>${esc(p.title)}</b><span>${esc(p.artist || "Bilinmeyen sanatçı")}</span><div class="oz-bar"><i style="width:${Math.round(p.dinleme / maxP * 100)}%"></i></div></div>
+          <div class="oz-say"><b>${p.dinleme}×</b><span>${esc(dkYaz(p.sn))}</span></div></div>`).join("")}
+      </div>
+      <div class="oz-kol">
+        <h2 class="b">En çok dinlenen sanatçılar</h2>
+        ${o.top_sanatcilar.slice(0, 8).map((s, i) => `<div class="oz-satir statik">
+          <span class="nm">${i + 1}</span><div class="cv yuv" style="--h:${hue(s.ad)}">${s.ornek_id && kapakUrl(s.ornek_id) ? `<img loading="lazy" src="${kapakUrl(s.ornek_id)}" alt="" onerror="this.remove()">` : ""}</div>
+          <div class="mt"><b>${esc(s.ad)}</b><span>${s.parca_sayisi} parça</span><div class="oz-bar"><i style="width:${Math.round(s.dinleme / maxS * 100)}%"></i></div></div>
+          <div class="oz-say"><b>${s.dinleme}×</b><span>${esc(dkYaz(s.sn))}</span></div></div>`).join("") || `<p class="not">Sanatçı bilgisi olan parça yok.</p>`}
+      </div>
+    </div>
+    ${o.tarihce_say > 0 ? `<div class="oz-iki" style="margin-top:24px">
+      <div class="oz-graf">
+        <span class="eyebrow">Günün Saatleri</span>
+        <p class="not" style="margin:4px 0 8px">En aktif saat: <b style="color:var(--txt)">${String(enAktifSaat).padStart(2, "0")}:00</b></p>
+        <div class="oz-cubuklar">${o.saatler.map((v, h) => `<div class="oz-cb ${v && v === saatMax ? "pik" : ""}" title="${String(h).padStart(2, "0")}:00 · ${v} dinleme"><i style="height:${Math.round(v / saatMax * 100)}%"></i><span>${h % 4 === 0 ? String(h).padStart(2, "0") : ""}</span></div>`).join("")}</div>
+      </div>
+      <div class="oz-graf">
+        <span class="eyebrow">Haftanın Günleri</span>
+        <p class="not" style="margin:4px 0 8px">En aktif gün: <b style="color:var(--txt)">${OZ_GUN[enAktifGun]}</b></p>
+        <div class="oz-cubuklar">${o.gunler.map((v, g) => `<div class="oz-cb ${v && v === gunMax ? "pik" : ""}" title="${OZ_GUN[g]} · ${v} dinleme"><i style="height:${Math.round(v / gunMax * 100)}%"></i><span>${OZ_GUN[g]}</span></div>`).join("")}</div>
+      </div>
+    </div>` : `<p class="not" style="margin-top:26px">Saatlik ve haftalık grafikler bundan sonraki dinlemelerinle otomatik dolacak (mevcut toplam sayılar “Tüm zamanlar” özetine dahil edildi).</p>`}`;
+}
+
+const HK_TEMALAR = [
+  ["#262038", "#e8c99b"],
+  ["#172d29", "#8ce0c5"],
+  ["#311b27", "#f0a6be"],
+  ["#19273b", "#9ec5f8"],
+  ["#2e261a", "#e8cfa0"],
+];
+const HK_SURE = 6500;
+let HK_Z = null, HK_KALAN = HK_SURE, HK_BAS = 0, HK_DURDU = false, HK_SAY_RAF = 0;
+
+function hikayeZamanDur() { clearTimeout(HK_Z); HK_Z = null; }
+function hikayeZamanKur(sureMs) {
+  hikayeZamanDur();
+  if ($("#hikaye").hidden || HK_DURDU || OZ.slayt >= 4) return;
+  HK_KALAN = sureMs; HK_BAS = performance.now();
+  HK_Z = setTimeout(() => { OZ.slayt++; hikayeCiz(); }, sureMs);
+}
+function hikayeDuraklat(dur) {
+  if (dur === HK_DURDU) return;
+  HK_DURDU = dur;
+  $("#hikaye").classList.toggle("durdu", dur);
+  const btn = $("#hkDurBtn");
+  if (btn) { btn.innerHTML = I(dur ? "play" : "pause"); btn.title = dur ? "Devam et" : "Duraklat"; }
+  if (dur) {
+    if (HK_Z) { HK_KALAN = Math.max(200, HK_KALAN - (performance.now() - HK_BAS)); hikayeZamanDur(); }
+  } else {
+    hikayeZamanKur(HK_KALAN);
+  }
+}
+function hikayeAc() {
+  if (!OZ.veri || !OZ.veri.toplam_dinleme) return toast("Özet için henüz dinleme verisi yok");
+  OZ.slayt = 0; HK_DURDU = false;
+  $("#hikaye").classList.remove("durdu");
+  $("#hikaye").hidden = false;
+  hikayeCiz();
+}
+function hikayeKapat() { hikayeZamanDur(); cancelAnimationFrame(HK_SAY_RAF); HK_DURDU = false; $("#hikaye").classList.remove("durdu"); $("#hikaye").hidden = true; }
+$("#hikaye").addEventListener("mousedown", e => { if (e.target.id === "hikaye") hikayeKapat(); });
+let _hkBasZ = 0, _hkTuttu = false;
+$("#hikaye").addEventListener("pointerdown", e => {
+  if (!e.target.closest(".hk-kart") || e.target.closest("button,a")) return;
+  _hkBasZ = performance.now(); _hkTuttu = false;
+  if (!HK_DURDU) { _hkTuttu = true; hikayeDuraklat(true); }
+});
+$("#hikaye").addEventListener("pointerup", e => {
+  if (!_hkBasZ) return;
+  const sure = performance.now() - _hkBasZ; _hkBasZ = 0;
+  if (_hkTuttu) { _hkTuttu = false; hikayeDuraklat(false); }
+  const kart = e.target.closest(".hk-kart");
+  if (sure < 240 && kart && !e.target.closest("button,a")) {
+    const r = kart.getBoundingClientRect(), sol = (e.clientX - r.left) < r.width * 0.34;
+    if (sol) { if (OZ.slayt > 0) { OZ.slayt--; hikayeCiz(); } }
+    else if (OZ.slayt < 4) { OZ.slayt++; hikayeCiz(); }
+  }
+});
+function hikayeSayac(el, hedef) {
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) { if (el) el.textContent = hedef.toLocaleString("tr"); return; }
+  const t0 = performance.now(), sur = 850;
+  const adim = t => {
+    const u = clamp((t - t0) / sur, 0, 1), e = 1 - Math.pow(1 - u, 3);
+    el.textContent = Math.round(hedef * e).toLocaleString("tr");
+    if (u < 1) HK_SAY_RAF = requestAnimationFrame(adim);
+  };
+  HK_SAY_RAF = requestAnimationFrame(adim);
+}
+function hikayeCiz() {
+  const o = OZ.veri, el = $("#hikaye"); if (!o || el.hidden) return;
+  hikayeZamanDur(); cancelAnimationFrame(HK_SAY_RAF);
+  const n = 5, i = clamp(OZ.slayt, 0, n - 1); OZ.slayt = i;
+  const [c1, ak] = HK_TEMALAR[i];
+  const donemAd = ozetDonemEtiket(o.donem, o.yil);
+  const p1 = o.top_parcalar[0], s1 = o.top_sanatcilar[0];
+  let bgUrl = "";
+  if (i === 1 && p1) bgUrl = kapakUrl(p1.id, !p1.kapak) || "";
+  else if (i === 3 && s1 && s1.ornek_id) bgUrl = kapakUrl(s1.ornek_id, !s1.kapak) || "";
+  let icerik = "";
+  const dkHedef = Math.round(o.toplam_sn / 60);
+  if (i === 0) {
+    icerik = `<span class="hk-eyebrow">${esc(donemAd)}</span>
+      <div class="hk-dev" id="hkSayac">0</div>
+      <div class="hk-bas">dakika müzik dinledin</div>
+      <p class="hk-alt">Bu tam <b>${esc(uzunSure(o.toplam_sn))}</b> ediyor — toplam <b>${o.toplam_dinleme.toLocaleString("tr")}</b> dinleme ve <b>${o.farkli_parca}</b> farklı parça.</p>`;
+  } else if (i === 1 && p1) {
+    icerik = `<span class="hk-eyebrow">Zirvedeki Parçan</span>
+      <div class="hk-kapak">${cv(p1.id, !p1.kapak)}</div>
+      <div class="hk-bas">${esc(p1.title)}</div>
+      <p class="hk-alt">${esc(p1.artist || "Bilinmeyen sanatçı")} · <b>${p1.dinleme} kez</b> dinledin (${esc(dkYaz(p1.sn))})</p>
+      ${p1.var ? `<button class="btn on k" data-act="satirCal" data-id="${esc(p1.id)}" data-liste="__sik">${I("play")}Bu parçayı çal</button>` : ""}`;
+  } else if (i === 2) {
+    icerik = `<span class="hk-eyebrow">En Çok Dinlediğin 5 Parça</span>
+      <div class="hk-liste">${o.top_parcalar.slice(0, 5).map((p, k) => `<div class="hk-sat" style="--i:${k}"><b>${k + 1}</b>${cv(p.id, !p.kapak)}<div class="mt"><b>${esc(p.title)}</b><span>${esc(p.artist)}</span></div><span class="sn">${p.dinleme}×</span></div>`).join("")}</div>`;
+  } else if (i === 3) {
+    icerik = `<span class="hk-eyebrow">Favori Sanatçın</span>
+      ${s1 ? `<div class="hk-kapak" style="border-radius:50%"><div class="cv" style="--h:${hue(s1.ad)};width:100%;height:100%;border-radius:50%">${s1.ornek_id && kapakUrl(s1.ornek_id) ? `<img src="${kapakUrl(s1.ornek_id)}" alt="">` : ""}</div></div>
+      <div class="hk-bas">${esc(s1.ad)}</div>
+      <p class="hk-alt"><b>${s1.dinleme} dinleme</b> · ${esc(dkYaz(s1.sn))} · ${s1.parca_sayisi} farklı parça</p>` : `<div class="hk-bas">Henüz sanatçı yok</div>`}
+      ${o.top_sanatcilar.length > 1 ? `<div class="hk-liste">${o.top_sanatcilar.slice(1, 5).map((s, k) => `<div class="hk-sat" style="--i:${k}"><b>${k + 2}</b><div class="mt"><b>${esc(s.ad)}</b><span>${s.parca_sayisi} parça</span></div><span class="sn">${s.dinleme}×</span></div>`).join("")}</div>` : ""}`;
+  } else {
+    icerik = `<span class="hk-eyebrow">Dinleme Kişiliğin</span>
+      <div class="hk-rozet">${esc(o.kisilik.ad)}</div>
+      <div class="hk-bas" style="font-size:21px">${esc(o.kisilik.aciklama)}</div>
+      <p class="hk-alt">${esc(o.kisilik.etiket)}${o.seri_gun > 1 ? ` · En uzun seri: ${o.seri_gun} gün` : ""}</p>
+      <div class="ip" style="justify-content:center;margin-top:8px">
+        <button class="btn on" data-act="ozetPng">${I("dl")}Özet Kartını İndir (PNG)</button>
+        <button class="btn" data-act="ozetListe" style="border-color:#ffffff33;color:#fff">${I("plus")}Top Playlist Oluştur</button>
+      </div>`;
+  }
+  el.innerHTML = `<button class="hk-ok" data-act="hikayeGit" data-y="-1" ${i === 0 ? "disabled" : ""} title="Önceki (←)">${I("chevl")}</button>
+  <div class="hk-kart" style="--hk1:${c1};--hk-ak:${ak};--hk-sure:${HK_SURE}ms">
+    ${bgUrl ? `<div class="hk-bg" style="background-image:url('${esc(bgUrl)}')"></div>` : ""}
+    <div class="hk-cubuk">${Array.from({ length: n }, (_, k) => `<i class="${k < i ? "gec" : k === i ? (i < n - 1 ? "on" : "gec") : ""}"><b></b></i>`).join("")}</div>
+    <div class="hk-ust"><span>Vaalz Music · ${esc(donemAd)}</span><div class="ip">${i < n - 1 ? `<button class="ib kc" id="hkDurBtn" data-act="hikayeDur" title="${HK_DURDU ? "Devam et" : "Duraklat"}">${I(HK_DURDU ? "play" : "pause")}</button>` : ""}<button class="ib kc" data-act="hikayeKapat" title="Kapat (Esc)">${I("x")}</button></div></div>
+    <div class="hk-govde">${icerik}</div>
+    <div class="hk-dip"><span>${i < n - 1 ? "Duraklatmak için basılı tut · geçmek için tıkla" : "Özet tamamlandı"}</span><span>${i + 1} / ${n}</span></div>
+  </div>
+  <button class="hk-ok" data-act="hikayeGit" data-y="1" ${i === n - 1 ? "disabled" : ""} title="Sonraki (→)">${I("chevr")}</button>`;
+  hikayeZamanKur(HK_SURE);
+  if (i === 0) hikayeSayac($("#hkSayac"), dkHedef);
+}
+
+async function ozetKartIndir() {
+  const o = OZ.veri; if (!o || !o.toplam_dinleme) return toast("İndirilecek özet verisi yok");
+  const W = 1080, Hh = 1350, c = document.createElement("canvas"); c.width = W; c.height = Hh;
+  const x = c.getContext("2d");
+  // Arka plan gradyani
+  const bg = x.createLinearGradient(0, 0, W, Hh); bg.addColorStop(0, "#14141b"); bg.addColorStop(1, "#09090d");
+  x.fillStyle = bg; x.fillRect(0, 0, W, Hh);
+  const g1 = x.createRadialGradient(W * .82, Hh * .12, 20, W * .82, Hh * .12, 620);
+  g1.addColorStop(0, "rgba(217,194,160,0.32)"); g1.addColorStop(1, "rgba(217,194,160,0)");
+  x.fillStyle = g1; x.fillRect(0, 0, W, Hh);
+  const g2 = x.createRadialGradient(W * .15, Hh * .88, 20, W * .15, Hh * .88, 520);
+  g2.addColorStop(0, "rgba(120,145,235,0.22)"); g2.addColorStop(1, "rgba(120,145,235,0)");
+  x.fillStyle = g2; x.fillRect(0, 0, W, Hh);
+
+  const kirp = (m, maxW) => { let s = String(m || ""); while (s.length > 3 && x.measureText(s).width > maxW) s = s.slice(0, -2) + "…"; return s; };
+  const donemAd = ozetDonemEtiket(o.donem, o.yil);
+
+  x.fillStyle = "#d9c2a0"; x.font = "700 26px system-ui,sans-serif"; x.fillText("VAALZ MUSIC · " + donemAd.toUpperCase(), 76, 108);
+  x.fillStyle = "#ffffff"; x.font = "800 68px system-ui,sans-serif"; x.fillText("Dinleme Özetim", 76, 186);
+
+  // #1 Kapak + temel metrikler
+  const p1 = o.top_parcalar[0];
+  if (p1 && kapakUrl(p1.id)) {
+    await new Promise(res => {
+      const im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = () => {
+        x.save(); x.beginPath(); x.roundRect(76, 236, 260, 260, 24); x.clip();
+        x.drawImage(im, 76, 236, 260, 260); x.restore(); res();
+      };
+      im.onerror = res; im.src = kapakUrl(p1.id);
+    });
+  }
+  const rx = p1 && kapakUrl(p1.id) ? 372 : 76;
+  x.fillStyle = "#9b9ba8"; x.font = "600 22px system-ui,sans-serif"; x.fillText("TOPLAM SÜRE", rx, 276);
+  x.fillStyle = "#ffffff"; x.font = "800 58px system-ui,sans-serif"; x.fillText(Math.round(o.toplam_sn / 60).toLocaleString("tr") + " dk", rx, 344);
+  x.fillStyle = "#c9c9d4"; x.font = "500 26px system-ui,sans-serif"; x.fillText(`${uzunSure(o.toplam_sn)} · ${o.toplam_dinleme.toLocaleString("tr")} dinleme`, rx, 388);
+  x.fillStyle = "#d9c2a0"; x.font = "700 26px system-ui,sans-serif"; x.fillText(o.kisilik.ad, rx, 456);
+  x.fillStyle = "#9b9ba8"; x.font = "500 22px system-ui,sans-serif"; x.fillText(kirp(o.kisilik.etiket, W - rx - 76), rx, 490);
+
+  // Top 5 Parca
+  let y = 576;
+  x.fillStyle = "#9b9ba8"; x.font = "700 22px system-ui,sans-serif"; x.fillText("EN ÇOK DİNLENEN PARÇALAR", 76, y); y += 44;
+  o.top_parcalar.slice(0, 5).forEach((p, i) => {
+    x.fillStyle = "rgba(255,255,255,0.06)"; x.beginPath(); x.roundRect(76, y - 34, W - 152, 74, 16); x.fill();
+    x.fillStyle = "#d9c2a0"; x.font = "800 30px system-ui,sans-serif"; x.fillText(String(i + 1), 104, y + 12);
+    x.fillStyle = "#ffffff"; x.font = "700 28px system-ui,sans-serif"; x.fillText(kirp(p.title, 650), 156, y + 2);
+    x.fillStyle = "#9b9ba8"; x.font = "500 21px system-ui,sans-serif"; x.fillText(kirp(p.artist || "Bilinmeyen sanatçı", 650), 156, y + 28);
+    x.fillStyle = "#d9c2a0"; x.font = "700 24px system-ui,sans-serif"; const ad = p.dinleme + "×"; x.fillText(ad, W - 104 - x.measureText(ad).width, y + 10);
+    y += 88;
+  });
+
+  // Top 3 Sanatci
+  y += 32;
+  x.fillStyle = "#9b9ba8"; x.font = "700 22px system-ui,sans-serif"; x.fillText("FAVORİ SANATÇILAR", 76, y); y += 44;
+  const s3 = o.top_sanatcilar.slice(0, 3);
+  if (s3.length) {
+    const bw = (W - 152 - (s3.length - 1) * 20) / s3.length;
+    s3.forEach((s, i) => {
+      const bx = 76 + i * (bw + 20);
+      x.fillStyle = "rgba(255,255,255,0.06)"; x.beginPath(); x.roundRect(bx, y - 28, bw, 114, 18); x.fill();
+      x.fillStyle = "#d9c2a0"; x.font = "700 20px system-ui,sans-serif"; x.fillText("#" + (i + 1), bx + 20, y + 6);
+      x.fillStyle = "#ffffff"; x.font = "700 26px system-ui,sans-serif"; x.fillText(kirp(s.ad, bw - 40), bx + 20, y + 42);
+      x.fillStyle = "#9b9ba8"; x.font = "500 20px system-ui,sans-serif"; x.fillText(`${s.dinleme} dinleme · ${dkYaz(s.sn)}`, bx + 20, y + 72);
+    });
+  }
+  x.fillStyle = "#666674"; x.font = "600 22px system-ui,sans-serif"; x.fillText("Vaalz Music · Yerel Müzik Çalar", 76, Hh - 52);
+
+  const a = document.createElement("a");
+  a.download = `vaalz-music-ozet-${o.donem}.png`;
+  a.href = c.toDataURL("image/png");
+  a.click();
+  toast("Özet kartı PNG olarak indirildi");
+}
+
+async function ozetListeOlustur() {
+  const o = OZ.veri; if (!o || !o.top_parcalar.length) return;
+  const idler = o.top_parcalar.slice(0, 25).map(p => p.id).filter(T);
+  if (!idler.length) return toast("Kütüphanede eşleşen parça bulunamadı");
+  const ad = `Özet · ${ozetDonemEtiket(o.donem, o.yil)}`;
+  const { id } = await api("/api/liste/yeni", { title: ad });
+  await api("/api/liste/ekle", { id, parcalar: idler });
+  await yukle(); hikayeKapat();
+  toast(`“${ad}” oluşturuldu (${idler.length} parça)`);
+  location.hash = "#/liste/" + id;
 }
 
 // =============================================================== yonlendirme
@@ -419,6 +722,7 @@ async function yonlendir() {
   if (h === "#/" || h === "#") await sayfaHome();
   else if (h === "#/kitaplik") sayfaKitaplik("");
   else if (h === "#/kitaplik/indirilenler") sayfaKitaplik("indirilenler");
+  else if (h === "#/ozet") await sayfaOzet();
   else if (h === "#/ayarlar") await sayfaAyarlar();
   else if ((m = h.match(/^#\/liste\/(.+)$/))) sayfaListe(m[1]);
   else if ((m = h.match(/^#\/ara\/(.*)$/))) sayfaAra(m[1]);
@@ -488,7 +792,7 @@ function gecisBaslat(ni) {              // crossfade: iki ses elemani, esit guc 
   xg[yi].gain.cancelScheduledValues(t); xg[yi].gain.setValueAtTime(0, t); xg[yi].gain.setValueCurveAtTime(yukari, t, cf);
   xg[ei].gain.cancelScheduledValues(t); xg[ei].gain.setValueAtTime(eg, t); xg[ei].gain.setValueCurveAtTime(asagi, t, cf);
   yeni.play().catch(() => { });
-  S.qi = ni; audio = yeni; bilgi(); oturumKaydet();
+  S.qi = ni; audio = yeni; bilgi(); oturumKaydet(); discordBildir("cal");
   setTimeout(() => { if (audio !== eski) { eski.pause(); eski.removeAttribute("src"); eski.load(); } gecisV = false; limitle(); }, cf * 1000 + 150);
   return true;
 }
@@ -651,7 +955,7 @@ function calIndex(calsin = true, t0 = 0) {
   gecisV = false;
   const diger = ELEM[audio === ELEM[0] ? 1 : 0]; try { diger.pause(); } catch { }
   if (ctx) { const t = ctx.currentTime; xg[ELEM.indexOf(audio)].gain.cancelScheduledValues(t); xg[ELEM.indexOf(audio)].gain.setValueAtTime(normKaz(id), t); xg[ELEM.indexOf(diger)].gain.cancelScheduledValues(t); xg[ELEM.indexOf(diger)].gain.setValueAtTime(0, t); }
-  audio.src = "/api/parca/" + encodeURIComponent(id); S.sayildi = false;
+  audio.src = "/api/parca/" + encodeURIComponent(id); S.sayildi = t0 >= 30;   // oturum geri yuklenirken (yeniden acilis) ayni dinleme ikinci kez sayilmasin
   if (t0) audio.addEventListener("loadedmetadata", () => { audio.currentTime = t0; dalgaCiz(); }, { once: true });
   if (calsin) { sesZinciri(); if (ctx && ctx.state === "suspended") ctx.resume(); sesUygula(); normUygula(); audio.play().catch(() => { }); }
   bilgi(); oturumKaydet();
@@ -693,13 +997,19 @@ function onceki() { if (audio.currentTime > 4 || S.qi <= 0) { audio.currentTime 
 function oturumKaydet(t) { try { localStorage.setItem("oturum", JSON.stringify({ base: S.base, queue: S.queue, qi: S.qi, liste: S.liste, karisik: S.karisik, tekrar: S.tekrar, t: t || 0 })); } catch { } }
 
 let hataSay = 0;
+function discordBildir(durum) {
+  const id = S.queue[S.qi] || "", t = id && T(id);
+  const govde = { id, durum: durum || (audio.paused ? "durdu" : "cal"), pozisyon: audio.currentTime || 0, sure: (isFinite(audio.duration) && audio.duration) || (t && t.duration) || 0 };
+  api("/api/simdi-calan", govde).catch(() => { });
+}
+window.addEventListener("beforeunload", () => { try { navigator.sendBeacon("/api/simdi-calan", new Blob([JSON.stringify({ id: "", durum: "kapali" })], { type: "application/json" })); } catch { } });
 const AKT = f => function (e) { if (e.target === audio) f.call(this, e); };   // sadece aktif ses elemaninin olaylari
 let sonKayit = 0;
 for (const el of ELEM) {
-  el.addEventListener("play", AKT(() => { butonlar(); dalgaBaslat(); if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing"; }));
-  el.addEventListener("pause", AKT(() => { butonlar(); dalgaBaslat(); if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused"; }));
-  el.addEventListener("seeked", AKT(dalgaCiz));
-  el.addEventListener("loadedmetadata", AKT(() => { zamanYaz(audio.currentTime); dalgaCiz(); }));
+  el.addEventListener("play", AKT(() => { butonlar(); dalgaBaslat(); discordBildir("cal"); if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing"; }));
+  el.addEventListener("pause", AKT(() => { butonlar(); dalgaBaslat(); discordBildir("durdu"); if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused"; }));
+  el.addEventListener("seeked", AKT(() => { dalgaCiz(); if (!audio.paused) discordBildir("cal"); }));
+  el.addEventListener("loadedmetadata", AKT(() => { zamanYaz(audio.currentTime); dalgaCiz(); if (!audio.paused) discordBildir("cal"); }));
   el.addEventListener("ended", AKT(() => { if (uykuSon) { uykuBitir(false); return; } sonraki(true); }));
   el.addEventListener("error", AKT(() => {
     if (!audio.getAttribute("src")) return; const id = S.queue[S.qi]; toast("Çalınamadı: " + ((T(id) && T(id).title) || "dosya bozuk olabilir"));
@@ -712,7 +1022,7 @@ for (const el of ELEM) {
     if (!dDalga.surukle && !oDalga.surukle) zamanYaz(c);
     if (audio.paused) dalgaCiz();
     sozGuncelle(c);
-    if (!S.sayildi && d && c > Math.min(30, d * .5)) { S.sayildi = true; const id = S.queue[S.qi]; L.plays[id] = (L.plays[id] || 0) + 1; L.recent = [id, ...L.recent.filter(x => x !== id)]; api("/api/say", { id }); }
+    if (!S.sayildi && d && c > Math.min(30, d * .5)) { S.sayildi = true; const id = S.queue[S.qi]; L.plays[id] = (L.plays[id] || 0) + 1; L.recent = [id, ...L.recent.filter(x => x !== id)]; api("/api/say", { id, sn: Math.round(d || (T(id) && T(id).duration) || 0), liste: S.liste && !S.liste.startsWith("__") ? S.liste : "" }); }
     if (Date.now() - sonKayit > 5000) { sonKayit = Date.now(); oturumKaydet(c); }
     if (AY.cf > 0 && ctx && !gecisV && !audio.paused && d > AY.cf * 2 && d - c <= AY.cf + .05 && S.tekrar !== 2) { const ni = ileriIndeks(); if (ni >= 0) gecisBaslat(ni); }
   }));
@@ -1117,8 +1427,15 @@ const H = {
   kapaklar: async () => { const n = L.kapaksiz; if (confirm(`${n} parçanın kapağı indirilecek (~${(n * .08).toFixed(1)} MB). Bir kez indirilip saklanır. Devam?`)) { await api("/api/kapaklari-getir", {}); izle(); } },
   tema: t => { TEMA.mod = t.dataset.k; temaUygula(); document.querySelectorAll(".tema").forEach(e => e.classList.toggle("on", e === t)); },
   vurgu: t => { TEMA.vurgu = t.dataset.k; temaUygula(); document.querySelectorAll(".vr").forEach(e => e.classList.toggle("on", e === t)); },
+  ozetDonem: t => sayfaOzet(t.dataset.k),
+  hikayeAc, hikayeKapat,
+  hikayeDur: () => hikayeDuraklat(!HK_DURDU),
+  hikayeGit: t => { OZ.slayt += +t.dataset.y; hikayeCiz(); },
+  ozetPng: ozetKartIndir,
+  ozetListe: ozetListeOlustur,
   ayarKaydet: async () => {
-    await api("/api/ayarlar", { playlists: $("#aListe").value.split(/\s+/).filter(Boolean), veri_tasarrufu: $("#aTasarruf").checked, es_zamanli: +$("#aEs").value, cookies_browser: $("#aCerez").value, otomatik_oneri: $("#aOneri").checked });
+    const dc = $("#aDiscord") ? $("#aDiscord").checked : undefined;
+    await api("/api/ayarlar", { playlists: $("#aListe").value.split(/\s+/).filter(Boolean), veri_tasarrufu: $("#aTasarruf").checked, es_zamanli: +$("#aEs").value, cookies_browser: $("#aCerez").value, otomatik_oneri: $("#aOneri").checked, ...(dc !== undefined ? { discord_rpc: dc } : {}) });
     L.otomatik_oneri = $("#aOneri").checked; L.veri_tasarrufu = $("#aTasarruf").checked; $("#aMsg").textContent = "Kaydedildi";
   },
 };
@@ -1151,7 +1468,8 @@ $("#aramaForm").addEventListener("submit", e => e.preventDefault());
 document.addEventListener("keydown", e => {
   const yaz = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.type !== "range";
   if (e.key === "/" && !yaz) { e.preventDefault(); $("#arama").focus(); return; }
-  if (e.key === "Escape") { H.odakKapat(); H.kuyrukKapat(); modalKapat(); $("#menu").hidden = true; if (yaz) document.activeElement.blur(); return; }
+  if (e.key === "Escape") { hikayeKapat(); H.odakKapat(); H.kuyrukKapat(); modalKapat(); $("#menu").hidden = true; if (yaz) document.activeElement.blur(); return; }
+  if (!$("#hikaye").hidden) { if (e.key === "ArrowRight") { OZ.slayt++; hikayeCiz(); } else if (e.key === "ArrowLeft") { OZ.slayt--; hikayeCiz(); } return; }
   if (yaz) return;
   if (e.code === "Space") { e.preventDefault(); H.calDur(); }
   else if (e.key === "ArrowRight") audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5);

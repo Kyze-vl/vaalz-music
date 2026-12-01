@@ -81,9 +81,10 @@ h2.b .sag{margin-left:auto}
 .btn:disabled{opacity:.4;cursor:default}
 .link{color:var(--mut);font-size:12.5px;font-weight:500}.link:hover{color:var(--txt)}
 .sekme{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-top:18px}
-.sekme a{padding:10px 0;color:var(--mut);font-weight:500;position:relative}
-.sekme a.on{color:var(--txt)}
-.sekme a.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ak)}
+.sekme a,.sekme button{padding:10px 0;color:var(--mut);font-weight:500;position:relative}
+.sekme a:hover,.sekme button:hover{color:var(--txt)}
+.sekme a.on,.sekme button.on{color:var(--txt)}
+.sekme a.on::after,.sekme button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ak)}
 
 /* ---------- ana sayfa ---------- */
 .bas{padding:30px 0 6px}
@@ -379,3 +380,76 @@ body.odakAcik #content,body.odakAcik #rail{visibility:hidden;transition:visibili
 #oSag{min-width:0}
 #kuyruk.gomulu{min-width:0;max-width:100%;overflow:hidden}
 #kuyruk.gomulu #kuyrukListe,#kuyruk.gomulu #benzerKutu,#kuyruk.gomulu #sozKutu{min-width:0}
+
+/* ---------- dinleme ozeti (#/ozet) & wrapped hikaye modu ---------- */
+.oz-aks{display:flex;gap:8px;flex-wrap:wrap}
+.oz-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:28px}
+.oz-kart{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--s1);min-width:0}
+.oz-kart.vurgu{background:linear-gradient(135deg,color-mix(in srgb,var(--ak) 14%,var(--s1)),var(--s1) 75%);border-color:color-mix(in srgb,var(--ak) 30%,var(--line))}
+.oz-kart span{display:block;color:var(--dim);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.oz-kart b{display:block;font-size:28px;font-weight:700;letter-spacing:-.025em;margin:6px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oz-kart small{color:var(--mut);font-size:12px}
+.oz-iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:8px}
+.oz-kol{min-width:0}
+.oz-kol h2.b{margin-top:16px}
+.oz-satir{display:flex;align-items:center;gap:12px;padding:8px;border-bottom:1px solid var(--line);border-radius:8px;cursor:pointer}
+.oz-satir:hover{background:var(--hv1)}
+.oz-satir.statik{cursor:default}.oz-satir.statik:hover{background:none}
+.oz-satir .nm{width:22px;text-align:right;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;flex:none}
+.oz-satir .cv{width:40px;height:40px;border-radius:6px;flex:none}
+.oz-satir .cv.yuv{border-radius:50%}
+.oz-satir .mt{flex:1;min-width:0}
+.oz-bar{height:3px;border-radius:2px;background:var(--hv2);margin-top:6px;overflow:hidden}
+.oz-bar i{display:block;height:100%;background:var(--ak);border-radius:2px}
+.oz-say{text-align:right;flex:none;font-variant-numeric:tabular-nums}
+.oz-say b{display:block;font-size:13px;font-weight:600}
+.oz-say span{display:block;color:var(--dim);font-size:11.5px}
+.oz-graf{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--s1)}
+.oz-cubuklar{display:flex;align-items:flex-end;gap:4px;height:110px;padding-top:10px}
+.oz-cb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px;min-width:0}
+.oz-cb i{display:block;width:100%;max-width:22px;min-height:3px;border-radius:4px 4px 1px 1px;background:var(--hv3);transition:height .35s}
+.oz-cb.pik i{background:var(--ak)}
+.oz-cb span{font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.oz-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oz-iki{grid-template-columns:minmax(0,1fr)}}
+
+/* wrapped hikaye katmani (Spotify Wrapped / YT Music Recap tarzi) */
+#hikaye{position:fixed;inset:0;z-index:75;background:rgba(6,6,9,.88);backdrop-filter:blur(18px);color:#f5f5f7;display:flex;align-items:center;justify-content:center;gap:18px;padding:24px}
+#hikaye[hidden]{display:none}
+.hk-ok{width:44px;height:44px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff22;color:#fff;display:grid;place-items:center;flex:none;transition:background .15s,transform .15s}
+.hk-ok:hover:not(:disabled){background:#ffffff28;transform:scale(1.06)}
+.hk-ok:disabled{opacity:.25;cursor:default}
+.hk-kart{position:relative;width:min(430px,92vw);height:min(760px,88vh);border-radius:26px;border:1px solid #ffffff14;background:linear-gradient(170deg,var(--hk1,#262038) 0%,#0d0e13 72%);box-shadow:0 36px 100px #000c;display:flex;flex-direction:column;overflow:hidden;padding:16px 22px 22px;user-select:none}
+.hk-bg{position:absolute;inset:-24px;background-size:cover;background-position:center;filter:blur(42px) saturate(1.35) brightness(.42);opacity:.55;pointer-events:none;transition:opacity .4s}
+.hk-kart>*:not(.hk-bg){position:relative;z-index:1}
+.hk-cubuk{display:flex;gap:5px;margin-bottom:14px}
+.hk-cubuk i{flex:1;height:3px;border-radius:2px;background:#ffffff2b;overflow:hidden;position:relative}
+.hk-cubuk i b{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+.hk-cubuk i.gec b{width:100%}
+.hk-cubuk i.on b{width:100%;transform-origin:left;animation:hkDol var(--hk-sure,6.5s) linear forwards}
+#hikaye.durdu .hk-cubuk i.on b{animation-play-state:paused}
+@keyframes hkDol{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.hk-ust{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;color:#ffffffb3}
+.hk-ust .ip{gap:4px}
+.hk-ust .ib{color:#fff;width:30px;height:30px}
+.hk-govde{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;min-height:0;overflow-y:auto;padding:4px 0}
+.hk-govde>*{animation:hkGir .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hkGir{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hk-eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--hk-ak,#d9c2a0)}
+.hk-dev{font-size:66px;font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.hk-bas{font-size:25px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.hk-alt{color:#ffffffbf;font-size:13.5px;max-width:330px;line-height:1.5}
+.hk-kapak{width:216px;height:216px;border-radius:18px;box-shadow:0 24px 64px #000a;overflow:hidden;animation:hkZoom .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes hkZoom{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.hk-kapak .cv{width:100%;height:100%;border-radius:inherit}
+.hk-liste{width:100%;text-align:left;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.hk-sat{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:12px;background:#ffffff12;border:1px solid #ffffff1a;backdrop-filter:blur(8px);animation:hkGir .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 75ms)}
+.hk-sat>b{color:var(--hk-ak,#d9c2a0);width:20px;font-size:14px;flex:none;text-align:center}
+.hk-sat .cv{width:38px;height:38px;border-radius:6px;flex:none}
+.hk-sat .mt{flex:1;min-width:0}
+.hk-sat .mt b{color:#fff;font-size:13.5px;font-weight:600}
+.hk-sat .mt span{color:#ffffffa6}
+.hk-sat .sn{font-size:12px;color:#ffffffbf;flex:none;font-variant-numeric:tabular-nums}
+.hk-rozet{display:inline-flex;align-items:center;padding:9px 18px;border-radius:22px;background:color-mix(in srgb,var(--hk-ak,#d9c2a0) 24%,transparent);border:1px solid color-mix(in srgb,var(--hk-ak,#d9c2a0) 60%,transparent);color:#fff;font-weight:700;font-size:16px}
+.hk-dip{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:11.5px;color:#ffffff73}
+@media(max-width:640px){.hk-ok{display:none}}
+@media(prefers-reduced-motion:reduce){.hk-govde>*,.hk-kapak,.hk-sat{animation:none!important}}
